@@ -1,4 +1,4 @@
-import type { Theme } from '../types'
+import type { Language, Theme } from '../types'
 
 /** The seasons, and when each begins and ends. */
 
@@ -55,10 +55,13 @@ export const signOf = (at: Date): string => {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`.padStart(6)
 }
 /** How long it still is, said out loud. */
-export const newYearIn = (at: Date): string => {
+export const newYearIn = (at: Date, language: Language): string => {
   const left = untilNewYear(at)
-  if (left <= 0) return 'Frohes Neues!'
+  const isGerman = language === 'deutsch'
+  if (left <= 0) return isGerman ? 'Frohes Neues!' : 'Happy New Year!'
   const [days, hours, minutes] = [Math.floor(left / (24 * HOUR)), Math.round(left / HOUR), Math.ceil(left / 60_000)]
 
-  return days > 1 ? `Noch ${days} Tage!` : hours > 1 ? `Noch ${hours} Stunden!` : `Noch ${minutes} Min!`
+  if (isGerman) return days > 1 ? `Noch ${days} Tage!` : hours > 1 ? `Noch ${hours} Stunden!` : `Noch ${minutes} Min!`
+
+  return days > 1 ? `${days} days to go!` : hours > 1 ? `${hours} hours to go!` : `${minutes} min to go!`
 }

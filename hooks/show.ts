@@ -1,12 +1,12 @@
-import type { Act, Doing } from '../types'
-import { box, canvasOf, DOWN, mark, stamp, under, write } from './dots'
+import type { Act, Doing, Language } from '../types'
+import { box, canvasOf, clear, DOWN, mark, sink, stamp, under, write } from './dots'
 import type { Canvas, Ink, Sprite } from './dots'
 import { isJustNew, newYearIn, signOf } from './season'
 import type { Season } from './season'
 import { BODY, BOTTLE, BOW, CACTUS, CHICK, CREW, EGG, EGG_REST, EGG_TOP, EYES, GIFT, HATS, LETTER, MUG, ROCKET, SMALL_GIFT, TREE, TULIP, BASKET } from './sprites'
 import type { Eyes, Look } from './sprites'
-import { HIS, THEIRS, THINGS } from './words'
-import type { Place, Spot } from './words'
+import { WORDS } from './words'
+import type { Place, Spot, Words } from './words'
 
 /** Everything that stands on the prompt's own line, and how it moves. All times are in seconds, and all lengths in dots. */
 
@@ -33,6 +33,7 @@ export type Live = {
   season: Season | undefined
   at: Date
   isLarge: boolean
+  language: Language
   helpers: Helper[]
   pokes: Poke[]
   grown: Grown
@@ -90,6 +91,8 @@ type Pen = {
   isFree: (column: number, row: number) => boolean
   /** How far up it is, in dots of the drawing: where a hint is written above the prompt, that takes the place of the ground. */
   raised: number
+  /** What everyone says, in the language he speaks. */
+  words: Words
 }
 /** The same pen, but above the hint if there is one in these columns. */
 const lift = (pen: Pen, x: number, width: number): Pen => {
@@ -443,7 +446,7 @@ const him = (pen: Pen, live: Live, x: number, now: number, isWalking: boolean): 
     const { how, spot, age, count } = answer
     const flies = FLIES[how] === 'its' ? FLIES_FOR[place] : (FLIES[how] as Flying)
     burst(pen, flies, middle, hatTop + 1, age - (how === 'sneeze' ? 0.55 : 0.1), count * 7, 8)
-    if (age < ANSWERS - 0.1) say(pen, middle, Math.min(hatTop, top - (hat?.length ?? 0)), how === 'sneeze' ? (age < 0.55 ? 'Ha... ha...' : 'Hatschi!') : pick(HIS[place][spot], count))
+    if (age < ANSWERS - 0.1) say(pen, middle, Math.min(hatTop, top - (hat?.length ?? 0)), how === 'sneeze' ? pen.words.sneeze[age < 0.55 ? 0 : 1] : pick(pen.words.his[place][spot], count))
   } else if (isNight) {
     // They go up from him, one step a second.
     const beat = live.isStill ? 2 : Math.floor(now) % 5
@@ -514,7 +517,7 @@ const screen = (pen: Pen, live: Live, x: number, now: number): void => {
   if (age >= 0) {
     // It smiles back.
     for (const [ex, ey] of [[4, 2], [7, 2], [3, 4], [8, 4], [4, 5], [5, 5], [6, 5], [7, 5]] as const) fill(pen, x + ex, top + ey, 1, 1, isPage && count % 3 !== 1 ? 'k' : 'l')
-    say(pen, x + 6, top, pick(THINGS.laptop ?? [], count))
+    say(pen, x + 6, top, pick(pen.words.things.laptop, count))
     burst(pen, 'sparks', x + 6, top - 1, age, count, 5)
 
     return
@@ -551,10 +554,10 @@ const papers = (pen: Pen, x: number, t: number): void => {
 /** `width` has the gap to the next in it. */
 type Thing = { name: string; width: number; draw: (pen: Pen, x: number, live: Live, now: number) => void }
 /** What a thing says and lets fly when it is clicked. */
-const speak = (pen: Pen, name: string, x: number, y: number, flies: Flying, { age, count, isSilent }: Poked, words?: string): void => {
+const speak = (pen: Pen, words: readonly string[], x: number, y: number, flies: Flying, { age, count, isSilent }: Poked): void => {
   if (age < 0) return
   burst(pen, flies, x, y, age, count * 5, isSilent ? 4 : 7)
-  if (age < ANSWERS - 0.1 && !isSilent) say(pen, x, y - 1, words ?? pick(THINGS[name] ?? [], count))
+  if (age < ANSWERS - 0.1 && !isSilent) say(pen, x, y - 1, pick(words, count))
 }
 const gift: Thing = {
   name: 'gift',
@@ -567,7 +570,7 @@ const gift: Thing = {
     put(pen, GIFT.slice(0, 2), x, -4 - lid)
     put(pen, BOW, x, -6 - lid)
     touch(pen, 'gift', x, -6, 6, 8)
-    speak(pen, 'gift', x + 3, -15, 'confetti', poke)
+    speak(pen, pen.words.things.gift, x + 3, -15, 'confetti', poke)
   },
 }
 const BALLS = [[2, -8, 'r'], [3, -8, 'y'], [2, -4, 'b'], [3, -4, 'p']] as const
@@ -591,8 +594,8 @@ const tree: Thing = {
     fill(pen, x + 5 + sway, -14, 2, 2, isBig ? 'w' : 'y')
     touch(pen, 'tree', x, -11, 12, 13)
     touch(pen, 'star', x + 4, -15, 4, 4)
-    speak(pen, 'tree', x + 6, -15, 'snow', poke)
-    speak(pen, 'star', x + 6, -16, 'sparks', star)
+    speak(pen, pen.words.things.tree, x + 6, -15, 'snow', poke)
+    speak(pen, pen.words.things.star, x + 6, -16, 'sparks', star)
   },
 }
 const small: Thing = {
@@ -604,7 +607,7 @@ const small: Thing = {
     // Up on a hint, whatever would be in the line is hidden, and that is half of this one.
     put(pen, SMALL_GIFT, x, (pen.raised > 0 ? -4 : -2) - up)
     touch(pen, 'small', x, -4, 6, 6)
-    speak(pen, 'small', x + 3, -5, 'sparks', poke)
+    speak(pen, pen.words.things.small, x + 3, -5, 'sparks', poke)
   },
 }
 const bottle: Thing = {
@@ -624,7 +627,7 @@ const bottle: Thing = {
       if (t < 0.8) fill(pen, x + 1, -9, 2, 2, 'w')
     }
     touch(pen, 'bottle', x, -8, 4, 10)
-    if (isOpen && poke.age < ANSWERS - 0.1 && !poke.isSilent) say(pen, x + 2, -11, pick(THINGS.bottle ?? [], poke.count))
+    if (isOpen && poke.age < ANSWERS - 0.1 && !poke.isSilent) say(pen, x + 2, -11, pick(pen.words.things.bottle, poke.count))
   },
 }
 const rocket: Thing = {
@@ -640,7 +643,7 @@ const rocket: Thing = {
       if (pen.scale === 1 && pen.raised === 0 && pen.room.sunk === undefined) mark(pen.canvas, Math.floor(x / 2) + 1, pen.room.line, { char: '┸', ink: 'n' })
       else fill(pen, x + 2, 0, 1, 2, 'n')
     } else firework(pen, x + 3, -21, poke.age - 0.35, poke.count)
-    if (poke.age >= 0 && poke.age < ANSWERS - 0.3) say(pen, x + 3, -9, poke.age < 0.85 ? pick(THINGS.rocket ?? [], poke.count) : 'BUMM!')
+    if (poke.age >= 0 && poke.age < ANSWERS - 0.3) say(pen, x + 3, -9, poke.age < 0.85 ? pick(pen.words.things.rocket, poke.count) : pen.words.bang)
   },
 }
 const sign: Thing = {
@@ -654,7 +657,7 @@ const sign: Thing = {
     if (pen.scale === 2) box(pen.canvas, across(pen, x), row * DOWN, 24, 8, 'y')
     write(pen.canvas, column + (pen.scale - 1) * 3, row + (pen.scale - 1), signOf(live.at), 'k', 'y')
     touch(pen, 'sign', x, -8, 12, 10)
-    speak(pen, 'sign', x + 6, -13, 'confetti', poke, newYearIn(live.at))
+    speak(pen, [newYearIn(live.at, live.language)], x + 6, -13, 'confetti', poke)
   },
 }
 const basket: Thing = {
@@ -671,9 +674,9 @@ const basket: Thing = {
     touch(pen, 'basket', x, -2, 12, 4)
     ;(['eggred', 'egggold', 'eggblue'] as const).forEach((name, i) => {
       touch(pen, name, x + i * 4, -7, 4, 5)
-      speak(pen, name, x + i * 4 + 2, -8, 'sparks', pokeOf(live, name, now))
+      speak(pen, pen.words.things[name], x + i * 4 + 2, -8, 'sparks', pokeOf(live, name, now))
     })
-    speak(pen, 'basket', x + 6, -8, 'confetti', all)
+    speak(pen, pen.words.things.basket, x + 6, -8, 'confetti', all)
   },
 }
 const tulip: Thing = {
@@ -685,7 +688,7 @@ const tulip: Thing = {
     put(pen, TULIP.slice(0, 4), x + sway, -8)
     put(pen, TULIP.slice(4), x, -4)
     touch(pen, 'tulip', x, -8, 6, 10)
-    speak(pen, 'tulip', x + 3, -9, 'petals', poke)
+    speak(pen, pen.words.things.tulip, x + 3, -9, 'petals', poke)
   },
 }
 const bigegg: Thing = {
@@ -699,7 +702,7 @@ const bigegg: Thing = {
     put(pen, EGG_TOP, x + (isShaking ? Math.floor(poke.age * 20) % 2 : 0), -8 - open)
     put(pen, EGG_REST, x, -4)
     touch(pen, 'bigegg', x, -8, 8, 10)
-    if (poke.age >= 0.4) speak(pen, 'bigegg', x + 4, -8 - 4, 'feathers', { age: poke.age - 0.4, count: poke.count })
+    if (poke.age >= 0.4) speak(pen, pen.words.things.bigegg, x + 4, -8 - 4, 'feathers', { age: poke.age - 0.4, count: poke.count })
   },
 }
 const mug: Thing = {
@@ -714,7 +717,7 @@ const mug: Thing = {
       flyChar(pen, x + 4 - (beat % 2) * 2, -11, '~', 'e')
     }
     touch(pen, 'mug', x, -5, 8, 7)
-    speak(pen, 'mug', x + 3, -6, 'steam', poke)
+    speak(pen, pen.words.things.mug, x + 3, -6, 'steam', poke)
   },
 }
 const cactus: Thing = {
@@ -727,7 +730,7 @@ const cactus: Thing = {
     put(pen, CACTUS.slice(7), x, -1)
     if (poke.age >= 0) fill(pen, x + 3, -10, 2, 2, 'p')
     touch(pen, 'cactus', x, -8, 8, 10)
-    speak(pen, 'cactus', x + 4, -11, 'petals', poke)
+    speak(pen, pen.words.things.cactus, x + 4, -11, 'petals', poke)
   },
 }
 /** What stands beside him, from the left. When there isn't room for all, the first are left out, and the others stay where they are. */
@@ -804,9 +807,9 @@ const mini = (pen: Pen, live: Live, { id, look, came, left, isCut }: Helper, x: 
   if (answer !== undefined) {
     const { which, age, count } = answer
     burst(pen, pick(LET_FLY[place], look)[which], bodyX + 3, top - 5, age - 0.05, id * 11 + count, 6)
-    if (age < ANSWERS - 0.1) say(pen, x + 5, -9, pick(THEIRS[place], look)[which])
+    if (age < ANSWERS - 0.1) say(pen, x + 5, -9, pick(pen.words.theirs[place], look)[which])
   }
-  if (isCut && gone >= 0 && gone < 1.2) say(pen, x + 5, -9, 'Uff!')
+  if (isCut && gone >= 0 && gone < 1.2) say(pen, x + 5, -9, pen.words.givesOut)
 }
 
 // ---- All of it ----
@@ -869,12 +872,7 @@ const sunken = (pen: Pen, grown: number, paint: (pen: Pen) => void): void => {
   const { room, canvas, scale } = pen
   const apart = canvasOf(room.columns, room.rows)
   paint({ ...pen, canvas: apart, hits: [] })
-  const across = room.columns * 2
-  const lower = Math.round((1 - grown) * 14) * scale * across
-  const lowest = (room.line * DOWN + 2) * across
-  apart.dots.forEach((ink, i) => {
-    if (ink !== undefined && i + lower < lowest) canvas.dots[i + lower] = ink
-  })
+  sink(canvas, apart, Math.round((1 - grown) * 14) * scale, room.line * DOWN + 2)
 }
 
 /** Draws everything as it is at one moment. */
@@ -883,7 +881,7 @@ export const draw = (live: Live, room: Room, now: number, isFree: Pen['isFree'])
   const canvas = canvasOf(room.columns, room.rows)
   const width = widthOf(room, scale)
   const air = canvasOf(room.columns, room.rows)
-  const pen: Pen = { canvas, air, room, scale, width, hits: [], isFree, raised: 0 }
+  const pen: Pen = { canvas, air, room, scale, width, hits: [], isFree, raised: 0, words: WORDS[live.language] }
   const { x, minis, desk } = layoutOf(live, width, now)
   if (!live.isStill && !isAtWork(live.act)) ambient(pen, live, now)
 
@@ -916,8 +914,7 @@ export const draw = (live: Live, room: Room, now: number, isFree: Pen['isFree'])
   for (let column = 0; column < room.columns; column++) {
     for (let row = room.line - 1; row < room.rows; row++) {
       if (row === room.line || (row < room.line && isFree(column, row))) continue
-      canvas.marks.delete(row * room.columns + column)
-      box(canvas, column * 2, row * DOWN, 2, DOWN, undefined)
+      clear(canvas, column, row)
     }
   }
   under(canvas, air)

@@ -37,7 +37,9 @@ export type Stage = { take: number; isOff: boolean }
 
 /** What `/clawd` sets. On `auto` the calendar picks the season. */
 export type Theme = 'auto' | 'weihnachten' | 'silvester' | 'ostern' | 'ohne'
-export type Settings = { theme: Theme; size: 'klein' | 'gross'; isOff: boolean }
+/** What he speaks. Until one is picked it is the computer's own language, as far as he knows it. */
+export type Language = 'deutsch' | 'english'
+export type Settings = { theme: Theme; size: 'klein' | 'gross'; isOff: boolean; language?: Language }
 
 declare module 'claude-code' {
   interface PluginState {

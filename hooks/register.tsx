@@ -1,9 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Act, Cut, Doing, Mail, OwnWork, ScreenAct, Settings, Shell, Stage, Theme } from '../types'
+import type { Act, Cut, Doing, Language, Mail, OwnWork, ScreenAct, Settings, Shell, Stage, Theme } from '../types'
 import { actForTool, FOLLOWED, TO_SESSION } from './acts'
 import { comingUp, seasonAt } from './season'
+import type { Season } from './season'
+import { ownLanguage } from './words'
 
 /** How many looks the helpers go by, and how many computers the original has. */
 const [LOOKS, COMPUTERS] = [5, 5]
@@ -29,9 +31,14 @@ const settings = atom({ plugin: 'busy-clawd-terminal', key: 'settings' } as cons
 const KEPT_SETTINGS = 'settings'
 const THEMES: readonly string[] = ['auto', 'weihnachten', 'silvester', 'ostern', 'ohne'] satisfies readonly Theme[]
 const settingsFrom = (kept: unknown): Settings => {
-  const { theme, size, isOff } = Object(kept) as { [key: string]: unknown }
+  const { theme, size, isOff, language } = Object(kept) as { [key: string]: unknown }
 
-  return { theme: THEMES.includes(String(theme)) ? (theme as Theme) : USUAL.theme, size: size === 'gross' ? 'gross' : 'klein', isOff: isOff === true }
+  return {
+    theme: THEMES.includes(String(theme)) ? (theme as Theme) : USUAL.theme,
+    size: size === 'gross' ? 'gross' : 'klein',
+    isOff: isOff === true,
+    ...((language === 'deutsch' || language === 'english') && { language }),
+  }
 }
 
 async function settled($: EngineInterface): Promise<Settings> {
@@ -389,53 +396,148 @@ async function stepOut($: EngineInterface): Promise<void> {
   await update($, stage, ({ take }) => ({ take, isOff: true }))
 }
 
-const HELP = [
-  '/clawd weihnachten   Weihnachtsmütze, Baum, Geschenke und Schnee',
-  '/clawd silvester     Partyhut, Rakete, Sekt und Countdown',
-  '/clawd ostern        Hasenohren, Eierkorb, Tulpe und Küken',
-  '/clawd auto          Theme von allein nach dem Systemdatum',
-  '/clawd ohne          kein Theme',
-  '/clawd klein|gross   Größe',
-  '/clawd aus|an        verstecken oder zurückholen',
-  'Klick auf ihn, die Kleinen oder ihre Sachen: alle antworten anders.',
-].join('\n')
-const SAID: Readonly<Record<string, string>> = {
-  weihnachten: 'Frohe Weihnachten! 🎄',
-  silvester: 'Guten Rutsch! 🎆',
-  ostern: 'Frohe Ostern! 🐣',
-  ohne: 'Clawd trägt nichts Besonderes. Kaffee und Kaktus hat er trotzdem.',
-  klein: 'Clawd ist jetzt klein.',
-  gross: 'Clawd ist jetzt groß. Mit zwei oder mehr Helfern wird er klein, damit alle Platz haben.',
-  aus: 'Clawd macht Pause. Mit /clawd an kommt er zurück.',
-  an: 'Da ist er wieder.',
+/** Everything `/clawd` can be told, by the name it goes by in here. */
+type Wish = Theme | Settings['size'] | 'aus' | 'an' | Language
+/** The other names of each. Those of both languages always work, whichever he speaks. */
+const ALSO: Readonly<Record<string, Wish>> = {
+  christmas: 'weihnachten',
+  xmas: 'weihnachten',
+  newyear: 'silvester',
+  newyears: 'silvester',
+  newyearseve: 'silvester',
+  easter: 'ostern',
+  none: 'ohne',
+  small: 'klein',
+  big: 'gross',
+  large: 'gross',
+  off: 'aus',
+  on: 'an',
+  german: 'deutsch',
+  englisch: 'english',
 }
-const NAMES = { weihnachten: 'Weihnachten', silvester: 'Silvester', ostern: 'Ostern' } as const
-const written = (day: Date): string => `${day.getDate()}.${day.getMonth() + 1}.${day.getFullYear()}`
+/** What `/clawd` says in each language, and what the menu says about it. */
+type Answers = {
+  about: string
+  hint: string
+  help: string
+  said: Readonly<Record<Exclude<Wish, 'auto'>, string>>
+  names: Readonly<Record<Season, string>>
+  written: (day: Date) => string
+  calendar: (today: string, season: string | undefined, next: readonly (readonly [season: string, from: string])[]) => string
+  state: (now: Settings) => string
+}
+const ANSWERS: Readonly<Record<Language, Answers>> = {
+  deutsch: {
+    about: 'Clawd auf der Eingabezeile: Theme, Größe und Sprache',
+    hint: '[weihnachten|silvester|ostern|auto|ohne|klein|gross|aus|an|english]',
+    help: [
+      '/clawd weihnachten   Weihnachtsmütze, Baum, Geschenke und Schnee',
+      '/clawd silvester     Partyhut, Rakete, Sekt und Countdown',
+      '/clawd ostern        Hasenohren, Eierkorb, Tulpe und Küken',
+      '/clawd auto          Theme von allein nach dem Systemdatum',
+      '/clawd ohne          kein Theme',
+      '/clawd klein|gross   Größe',
+      '/clawd aus|an        verstecken oder zurückholen',
+      '/clawd english       he speaks English',
+      'Klick auf ihn, die Kleinen oder ihre Sachen: alle antworten anders.',
+    ].join('\n'),
+    said: {
+      weihnachten: 'Frohe Weihnachten! 🎄',
+      silvester: 'Guten Rutsch! 🎆',
+      ostern: 'Frohe Ostern! 🐣',
+      ohne: 'Clawd trägt nichts Besonderes. Kaffee und Kaktus hat er trotzdem.',
+      klein: 'Clawd ist jetzt klein.',
+      gross: 'Clawd ist jetzt groß. Mit zwei oder mehr Helfern wird er klein, damit alle Platz haben.',
+      aus: 'Clawd macht Pause. Mit /clawd an kommt er zurück.',
+      an: 'Da ist er wieder.',
+      deutsch: 'Clawd spricht jetzt Deutsch.',
+      english: 'Clawd speaks English now.',
+    },
+    names: { weihnachten: 'Weihnachten', silvester: 'Silvester', ostern: 'Ostern' },
+    written: day => `${day.getDate()}.${day.getMonth() + 1}.${day.getFullYear()}`,
+    calendar: (today, season, next) => `Automatik heute (${today}): ${season ?? 'kein Theme'}. Danach: ${next.map(([name, from]) => `${name} ab ${from}`).join(', ')}.`,
+    state: ({ theme, size, isOff }) => `Theme: ${theme}, Größe: ${size}${isOff ? ', versteckt' : ''}`,
+  },
+  english: {
+    about: 'Clawd on the prompt line: theme, size and language',
+    hint: '[christmas|newyear|easter|auto|none|small|big|off|on|deutsch]',
+    help: [
+      '/clawd christmas     Santa hat, tree, presents and snow',
+      '/clawd newyear       party hat, rocket, champagne and countdown',
+      '/clawd easter        bunny ears, egg basket, tulip and chick',
+      "/clawd auto          the theme follows your computer's date",
+      '/clawd none          no theme',
+      '/clawd small|big     size',
+      '/clawd off|on        hide him or bring him back',
+      '/clawd deutsch       er spricht Deutsch',
+      'Click him, his helpers or their things: everyone has an answer of their own.',
+    ].join('\n'),
+    said: {
+      weihnachten: 'Merry Christmas! 🎄',
+      silvester: 'Happy New Year! 🎆',
+      ostern: 'Happy Easter! 🐣',
+      ohne: 'Clawd wears nothing special. He still has his coffee and his cactus.',
+      klein: 'Clawd is small now.',
+      gross: 'Clawd is big now. With two or more helpers he gets small, so that everyone fits.',
+      aus: 'Clawd takes a break. /clawd on brings him back.',
+      an: 'There he is again.',
+      deutsch: 'Clawd spricht jetzt Deutsch.',
+      english: 'Clawd speaks English now.',
+    },
+    names: { weihnachten: 'Christmas', silvester: "New Year's Eve", ostern: 'Easter' },
+    written: day => `${MONTHS[day.getMonth()]} ${day.getDate()}, ${day.getFullYear()}`,
+    calendar: (today, season, next) => `Automatic today (${today}): ${season ?? 'no theme'}. Coming up: ${next.map(([name, from]) => `${name} from ${from}`).join('; ')}.`,
+    state: ({ theme, size, isOff }) => `Theme: ${IN_ENGLISH[theme]}, size: ${IN_ENGLISH[size]}${isOff ? ', hidden' : ''}`,
+  },
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const IN_ENGLISH = { auto: 'auto', weihnachten: 'christmas', silvester: 'newyear', ostern: 'easter', ohne: 'none', klein: 'small', gross: 'big' } as const
+/** The language that was picked, or else the computer's own. */
+const spokenIn = ({ language }: Settings): Language => language ?? ownLanguage()
 /** What the theme is today on `auto`, and when it changes next. */
-const calendar = (): string => {
+const calendar = ({ names, written, calendar }: Answers): string => {
   const today = new Date()
   const season = seasonAt('auto', today)
 
-  return `Automatik heute (${written(today)}): ${season === undefined ? 'kein Theme' : NAMES[season]}. Danach: ${comingUp(today).map(({ season: next, from }) => `${NAMES[next]} ab ${written(from)}`).join(', ')}.`
+  return calendar(written(today), season && names[season], comingUp(today).map(({ season: next, from }) => [names[next], written(from)] as const))
+}
+/** Puts `/clawd` in the menu, in the language he speaks. */
+async function enlist($: EngineInterface, language: Language): Promise<void> {
+  const { about, hint } = ANSWERS[language]
+  await $.command.register({ name: 'clawd', description: about, argumentHint: hint, immediate: true }).catch(() => undefined)
+}
+/** What is meant by the words after `/clawd`, in either language. */
+const wishFrom = (args: string): Wish | undefined => {
+  const word = args.toLowerCase().replaceAll('ß', 'ss').replace(/[\s'’-]/g, '')
+
+  return Object.hasOwn(ALSO, word) ? ALSO[word] : word === 'auto' || Object.hasOwn(ANSWERS.deutsch.said, word) ? (word as Wish) : undefined
+}
+const withWish = (before: Settings, wish: Wish): Settings => {
+  if (wish === 'aus' || wish === 'an') return { ...before, isOff: wish === 'aus' }
+  if (wish === 'klein' || wish === 'gross') return { ...before, size: wish }
+  if (wish === 'deutsch' || wish === 'english') return { ...before, language: wish }
+
+  return { ...before, theme: wish }
 }
 /** Does what `/clawd` was asked for, and answers what to say. */
 async function obey($: EngineInterface, args: string): Promise<string> {
-  const word = args.trim().toLowerCase().replace('ß', 'ss')
   const before = await settled($)
-  const answer = word === 'auto' ? calendar() : Object.hasOwn(SAID, word) ? SAID[word] : undefined
-  if (answer === undefined) return `Theme: ${before.theme}, Größe: ${before.size}${before.isOff ? ', versteckt' : ''}\n${calendar()}\n\n${HELP}`
-  const next: Settings = THEMES.includes(word) ? { ...before, theme: word as Theme } : word === 'klein' || word === 'gross' ? { ...before, size: word } : { ...before, isOff: word === 'aus' }
+  const wish = wishFrom(args)
+  const own = ANSWERS[spokenIn(before)]
+  if (wish === undefined) return `${own.state(before)}\n${calendar(own)}\n\n${own.help}`
+  const next = withWish(before, wish)
   await update($, settings, () => next)
   await $.store.set(KEPT_SETTINGS, next).catch(() => undefined)
+  if (spokenIn(next) !== spokenIn(before)) await enlist($, spokenIn(next))
 
-  return answer
+  return wish === 'auto' ? calendar(own) : own.said[wish]
 }
 
 /** What his drawing is told, whichever place it is in. */
 async function propsFor($: EngineInterface, columns: number, rows: number, line: number, isCalm: boolean) {
-  const { theme, size } = await settled($)
+  const now = await settled($)
 
-  return { ...(await read($, crew)), columns, rows, line, size: isCalm ? ('klein' as const) : size, theme, isCalm }
+  return { ...(await read($, crew)), columns, rows, line, size: isCalm ? ('klein' as const) : now.size, theme: now.theme, language: spokenIn(now), isCalm }
 }
 
 // No theme is set, so every color, panel and font stays the app's own.
@@ -450,7 +552,7 @@ export const register: Register = on => {
     born = Math.max(born, last.born)
     const kept = await $.store.get(KEPT_SETTINGS).catch(() => undefined)
     if (kept !== undefined) await update($, settings, () => settingsFrom(kept)).catch(() => undefined)
-    await $.command.register({ name: 'clawd', description: 'Clawd auf der Eingabezeile: Theme und Größe', argumentHint: '[weihnachten|silvester|ostern|auto|ohne|klein|gross|aus|an]', immediate: true }).catch(() => undefined)
+    await enlist($, spokenIn(await settled($)))
     await recount($).catch(() => undefined)
     // Nothing is left waiting to bring him back after a reload.
     await comeBack($).catch(() => undefined)

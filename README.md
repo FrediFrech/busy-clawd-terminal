@@ -11,7 +11,7 @@ He dresses up for Christmas, New Year's Eve and Easter.
 
 <p align="center"><sub>Clawd is drawn here by the mod's own code, and the conversation beside him is an example. The pictures further down are enlarged.</sub></p>
 
-> He speaks German when you click him, and the options of `/clawd` are in German too. They are translated under [Commands](#commands).
+> He speaks English and German. He starts in your computer's language, and `/clawd english` or `/clawd deutsch` switches him over.
 
 ## Install
 
@@ -54,11 +54,11 @@ On `auto`, the theme follows your computer's date.
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/weihnachten.gif" alt="Clawd in a Santa hat in the snow, a present pops open and the tree sparkles"><br><b>Christmas</b><br>December 1 to 26</td>
-<td align="center" width="50%"><img src="docs/silvester.gif" alt="The countdown on the sign runs out, then it says 2027 and fireworks go up"><br><b>New Year's Eve</b><br>December 27 to January 3</td>
+<td align="center" width="50%"><img src="docs/weihnachten-en.gif" alt="Clawd in a Santa hat in the snow, a present pops open and the tree sparkles"><br><b>Christmas</b><br>December 1 to 26</td>
+<td align="center" width="50%"><img src="docs/silvester-en.gif" alt="The countdown on the sign runs out, then it says 2027 and fireworks go up"><br><b>New Year's Eve</b><br>December 27 to January 3</td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/ostern.gif" alt="Clawd with bunny ears, a chick peeks out of the big egg"><br><b>Easter</b><br>14 days before Easter Sunday to Easter Monday</td>
+<td align="center" width="50%"><img src="docs/ostern-en.gif" alt="Clawd with bunny ears, a chick peeks out of the big egg"><br><b>Easter</b><br>14 days before Easter Sunday to Easter Monday</td>
 <td align="center" width="50%"><img src="docs/ohne.gif" alt="Clawd sleeps in a nightcap, a sheep jumps over him"><br><b>No theme</b><br>the rest of the year, with coffee and a cactus</td>
 </tr>
 </table>
@@ -111,9 +111,9 @@ Every theme has five helpers of its own:
 
 ## Click him
 
-<p align="center"><img src="docs/klick.gif" alt="A mouse pointer clicks his hat, face, belly and feet in turn. Clawd answers differently each time."></p>
+<p align="center"><img src="docs/klick-en.gif" alt="A mouse pointer clicks his hat, face, belly and feet in turn. Clawd answers differently each time."></p>
 
-His hat, face, belly, arms and feet all react differently. Every helper and every object answers too, and each theme has words of its own. In the picture he says "My hat!", "Ho ho ho!", "Full of cookies!" and "Jingle Bells!".
+His hat, face, belly, arms and feet all react differently. Every helper and every object answers too, and each theme has words of its own.
 
 ## Commands
 
@@ -121,19 +121,20 @@ His hat, face, belly, arms and feet all react differently. Every helper and ever
 | --- | --- |
 | `/clawd` | shows the settings and the next themes |
 | `/clawd auto` | picks the theme by date |
-| `/clawd weihnachten` | Christmas |
-| `/clawd silvester` | New Year's Eve |
-| `/clawd ostern` | Easter |
-| `/clawd ohne` | no theme |
-| `/clawd klein` or `/clawd gross` | small or large |
-| `/clawd aus` or `/clawd an` | hides him or brings him back |
+| `/clawd christmas`, `newyear`, `easter` or `none` | sets a theme |
+| `/clawd small` or `/clawd big` | changes his size |
+| `/clawd off` or `/clawd on` | hides him or brings him back |
+| `/clawd english` or `/clawd deutsch` | picks his language |
+
+The German words, such as `/clawd weihnachten`, work too, whichever language he speaks.
 
 ## Good to know
 
 - **In fullscreen he takes up no space.** He floats over the conversation, and the line above the prompt is his floor. If there is a hint on it, he sits on top. Outside fullscreen he gets six rows of his own above the prompt.
 - **In very small windows** he stays away, so that enough of the conversation is visible.
 - **With reduced motion** he keeps still.
-- **He only looks at the kind of work:** which tool is running, whether agents come or go, whether a reply is finished and whether your usage has run out. He uses no network, opens no files and has no dependencies. Only the theme, the size and whether he is hidden are saved.
+- **He is light on your processor.** While Claude works he takes about 7% of one processor core, and about 3% while he sits and rests. That is half of what version 2.0 needed, with the same frame rate and the same picture. <sub>Measured in Claude Code 2.1.353 on Windows 11 with a Ryzen 9 5900XT, as the difference between running with and without him.</sub>
+- **He only looks at the kind of work:** which tool is running, whether agents come or go, whether a reply is finished and whether your usage has run out. He uses no network, opens no files and has no dependencies. Only the theme, the size, the language and whether he is hidden are saved.
 
 <details>
 <summary><b>How it works, and working on him</b></summary>
@@ -155,7 +156,7 @@ claude plugin test .
 | `hooks/dots.ts` | colors and octants |
 | `hooks/season.ts` | which theme is on when |
 | `hooks/acts.ts` | which tool he acts out how |
-| `hooks/words.ts` | what everyone says when clicked |
+| `hooks/words.ts` | what everyone says when clicked, in both languages |
 
 </details>
 

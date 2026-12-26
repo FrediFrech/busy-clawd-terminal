@@ -41,14 +41,38 @@ export type Sprite = readonly string[]
 /** A character of the font's own in one cell. With a `back`, that fills the cell behind it. */
 type Mark = { char: string; ink: Ink; back?: Ink }
 export type Run = [text: string, color: string | undefined, background: string | undefined]
-export type Canvas = { readonly columns: number; readonly rows: number; readonly dots: (Ink | undefined)[]; readonly marks: Map<number, Mark> }
-
-export const canvasOf = (columns: number, rows: number): Canvas => ({ columns, rows, dots: new Array<Ink | undefined>(columns * ACROSS * rows * DOWN).fill(undefined), marks: new Map() })
-export const plot = ({ columns, rows, dots }: Canvas, x: number, y: number, ink: Ink | undefined): void => {
-  if (x >= 0 && y >= 0 && x < columns * ACROSS && y < rows * DOWN) dots[Math.floor(y) * columns * ACROSS + Math.floor(x)] = ink
+export type Canvas = {
+  readonly columns: number
+  readonly rows: number
+  /** The color of each dot, by its place in `COLORS`: 0 where there is nothing. */
+  readonly dots: Uint8Array
+  readonly marks: Map<number, Mark>
+  /** The cells that anything was drawn in. Most of a picture is empty, and the rest of the work passes that by. */
+  readonly used: Uint8Array
 }
-export const box = (canvas: Canvas, x: number, y: number, width: number, height: number, ink: Ink | undefined): void => {
+const INKS = Object.keys(PALETTE) as Ink[]
+const COLORS: readonly (string | undefined)[] = [undefined, ...Object.values(PALETTE)]
+const CODES = Object.fromEntries(INKS.map((ink, i) => [ink, i + 1])) as Readonly<Record<Ink, number>>
+
+export const canvasOf = (columns: number, rows: number): Canvas => ({ columns, rows, dots: new Uint8Array(columns * ACROSS * rows * DOWN), marks: new Map(), used: new Uint8Array(columns * rows) })
+/** One dot, at whole numbers within the canvas. */
+const dot = ({ columns, dots, used }: Canvas, x: number, y: number, code: number): void => {
+  dots[y * columns * ACROSS + x] = code
+  used[(y >> 2) * columns + (x >> 1)] = 1
+}
+export const plot = (canvas: Canvas, x: number, y: number, ink: Ink): void => {
+  if (x >= 0 && y >= 0 && x < canvas.columns * ACROSS && y < canvas.rows * DOWN) dot(canvas, Math.floor(x), Math.floor(y), CODES[ink])
+}
+export const box = (canvas: Canvas, x: number, y: number, width: number, height: number, ink: Ink): void => {
   for (let i = 0; i < width; i++) for (let j = 0; j < height; j++) plot(canvas, x + i, y + j, ink)
+}
+/** Leaves nothing in one cell. */
+export const clear = ({ columns, dots, marks, used }: Canvas, column: number, row: number): void => {
+  const cell = row * columns + column
+  if (used[cell] === 0) return
+  used[cell] = 0
+  marks.delete(cell)
+  for (let i = 0; i < DOWN; i++) dots.fill(0, (row * DOWN + i) * columns * ACROSS + column * ACROSS, (row * DOWN + i) * columns * ACROSS + (column + 1) * ACROSS)
 }
 /** Draws a sprite with its top left corner at a dot. `inks` has other colors for some of its letters. */
 export const stamp = (canvas: Canvas, sprite: Sprite, x: number, y: number, inks: Partial<Record<Ink, Ink>> = {}, isFlipped = false): void => {
@@ -59,94 +83,145 @@ export const stamp = (canvas: Canvas, sprite: Sprite, x: number, y: number, inks
     }
   })
 }
-export const mark = ({ columns, rows, marks }: Canvas, column: number, row: number, is: Mark): void => {
-  if (column >= 0 && row >= 0 && column < columns && row < rows) marks.set(row * columns + column, is)
+export const mark = ({ columns, rows, marks, used }: Canvas, column: number, row: number, is: Mark): void => {
+  if (column < 0 || row < 0 || column >= columns || row >= rows) return
+  marks.set(row * columns + column, is)
+  used[row * columns + column] = 1
 }
 /** Words on a strip of paper, as far as the canvas goes. */
 export const write = (canvas: Canvas, column: number, row: number, words: string, ink: Ink, back?: Ink): void =>
   [...words].forEach((char, i) => mark(canvas, column + i, row, { char, ink, ...(back !== undefined && { back }) }))
 
-/** Puts another picture of the same size behind this one: a cell of it is only seen where this one has nothing at all. */
-export const under = ({ columns, rows, dots, marks }: Canvas, other: Canvas): void => {
+/** Whether a cell has no dots. */
+const isBare = ({ columns, dots }: Canvas, cell: number): boolean => {
   const across = columns * ACROSS
-  for (let cell = 0; cell < columns * rows; cell++) {
-    if (marks.has(cell)) continue
-    const from = Math.floor(cell / columns) * DOWN * across + (cell % columns) * ACROSS
-    const at = (i: number): number => from + (i >> 1) * across + (i & 1)
-    let isEmpty = true
-    for (let i = 0; i < 8 && isEmpty; i++) isEmpty = dots[at(i)] === undefined
-    if (!isEmpty) continue
+  const from = Math.floor(cell / columns) * DOWN * across + (cell % columns) * ACROSS
+  for (let i = 0; i < 8; i++) if (dots[from + (i >> 1) * across + (i & 1)] !== 0) return false
+
+  return true
+}
+/** Puts another picture of the same size behind this one: a cell of it is only seen where this one has nothing at all. */
+export const under = (canvas: Canvas, other: Canvas): void => {
+  const { columns, dots, marks, used } = canvas
+  const across = columns * ACROSS
+  for (let cell = 0; cell < used.length; cell++) {
+    if (other.used[cell] === 0 || (used[cell] !== 0 && (marks.has(cell) || !isBare(canvas, cell)))) continue
+    used[cell] = 1
     const its = other.marks.get(cell)
     if (its !== undefined) marks.set(cell, its)
-    for (let i = 0; i < 8; i++) dots[at(i)] = other.dots[at(i)]
+    const from = Math.floor(cell / columns) * DOWN * across + (cell % columns) * ACROSS
+    for (let i = 0; i < 8; i++) {
+      const at = from + (i >> 1) * across + (i & 1)
+      dots[at] = other.dots[at] ?? 0
+    }
+  }
+}
+/** Puts the dots of another picture of the same size on this one, so many rows of dots further down, but only above the row `until`. */
+export const sink = (canvas: Canvas, other: Canvas, by: number, until: number): void => {
+  const across = canvas.columns * ACROSS
+  const end = Math.min(until, canvas.rows * DOWN) - by
+  for (let y = 0; y < end; y++) {
+    for (let x = 0; x < across; x++) {
+      const code = other.dots[y * across + x] ?? 0
+      if (code !== 0) dot(canvas, x, y + by, code)
+    }
   }
 }
 
-const channels = (ink: Ink): number[] => [1, 3, 5].map(at => parseInt(PALETTE[ink].slice(at, at + 2), 16))
-const apart = (a: Ink, b: Ink): number => {
-  const [one, other] = [channels(a), channels(b)]
-
-  return one.reduce((sum, value, i) => sum + (value - (other[i] ?? 0)) ** 2, 0)
-}
+const CHANNELS = COLORS.map(color => (color === undefined ? [0, 0, 0] : [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16))))
+/** How far two colors are apart. */
+const apart = (a: number, b: number): number => (CHANNELS[a] ?? []).reduce((sum, value, i) => sum + (value - (CHANNELS[b]?.[i] ?? 0)) ** 2, 0)
 const FULL = 255
 /** Eyes: in a cell that is partly clear, they are left clear as well, as there is no room for a second color. */
-const EYE: Ink = 'k'
+const EYE = CODES.k
 /**
  * The one cell that comes nearest to eight dots: a cell has room for two colors, or one where it is partly clear.
- * This runs for every cell of every picture, so it makes nothing it doesn't need.
+ * This runs for every cell of every picture that has anything in it, so it makes nothing it doesn't need.
  */
-const eight: (Ink | undefined)[] = new Array<Ink | undefined>(ACROSS * DOWN).fill(undefined)
+const eight = new Uint8Array(ACROSS * DOWN)
 const BLANK: Run = [' ', undefined, undefined]
 const cellOf = (marked: Mark | undefined): Run => {
-  let [blanks, eyes] = [0, 0]
-  for (const ink of eight) {
-    if (ink === undefined) blanks += 1
-    else if (ink === EYE) eyes += 1
-  }
   if (marked?.back !== undefined) return [marked.char, PALETTE[marked.ink], PALETTE[marked.back]]
+  let blanks = 0
+  let eyes = 0
+  for (let i = 0; i < 8; i++) {
+    if (eight[i] === 0) blanks += 1
+    else if (eight[i] === EYE) eyes += 1
+  }
   if (blanks === 8) return marked === undefined ? BLANK : [marked.char, PALETTE[marked.ink], undefined]
   const isPartly = blanks > 0 && blanks + eyes < 8
   let filled = 0
-  let [most, next]: (Ink | undefined)[] = []
-  let [many, fewer] = [0, 0]
+  let most = 0
+  let next = 0
+  let many = 0
+  let fewer = 0
   for (let i = 0; i < 8; i++) {
-    const ink = eight[i]
-    if (ink === undefined || (isPartly && ink === EYE)) continue
+    const code = eight[i] ?? 0
+    if (code === 0 || (isPartly && code === EYE)) continue
     filled |= 1 << i
     // Counted where it comes up first.
-    if (eight.indexOf(ink) !== i) continue
+    if (eight.indexOf(code) !== i) continue
     let count = 0
-    for (const other of eight) if (other === ink) count += 1
-    if (count > many) [next, fewer, most, many] = [most, many, ink, count]
-    else if (count > fewer) [next, fewer] = [ink, count]
+    for (let j = i; j < 8; j++) if (eight[j] === code) count += 1
+    if (count > many) {
+      next = most
+      fewer = many
+      most = code
+      many = count
+    } else if (count > fewer) {
+      next = code
+      fewer = count
+    }
   }
-  if (most === undefined) return BLANK
-  if (marked !== undefined) return [marked.char, PALETTE[marked.ink], filled === FULL ? PALETTE[most] : undefined]
-  if (filled !== FULL || next === undefined) return [PATTERNS[filled] ?? ' ', PALETTE[most], undefined]
+  if (most === 0) return BLANK
+  if (marked !== undefined) return [marked.char, PALETTE[marked.ink], filled === FULL ? COLORS[most] : undefined]
+  if (filled !== FULL || next === 0) return [PATTERNS[filled] ?? ' ', COLORS[most], undefined]
   let pattern = 0
   for (let i = 0; i < 8; i++) {
-    const ink = eight[i]
-    if (ink === next || (ink !== undefined && ink !== most && apart(ink, next) < apart(ink, most))) pattern |= 1 << i
+    const code = eight[i] ?? 0
+    if (code === next || (code !== most && apart(code, next) < apart(code, most))) pattern |= 1 << i
   }
 
-  return [PATTERNS[pattern] ?? ' ', PALETTE[next], PALETTE[most]]
+  return [PATTERNS[pattern] ?? ' ', COLORS[next], COLORS[most]]
 }
 /** The whole picture, a row of the terminal at a time, with cells alike written as one. */
-export const runsOf = ({ columns, rows, dots, marks }: Canvas): Run[][] => {
+export const runsOf = ({ columns, rows, dots, marks, used }: Canvas): Run[][] => {
   const across = columns * ACROSS
   const picture: Run[][] = []
   for (let row = 0; row < rows; row++) {
     const runs: Run[] = []
-    for (let column = 0; column < columns; column++) {
-      const from = row * DOWN * across + column * ACROSS
-      for (let i = 0; i < 8; i++) eight[i] = dots[from + (i >> 1) * across + (i & 1)]
-      const [text, color, background] = cellOf(marks.get(row * columns + column))
-      const last = runs[runs.length - 1]
-      if (last !== undefined && last[1] === color && last[2] === background) last[0] += text
-      else runs.push([text, color, background])
+    let last: Run | undefined
+    // Empty cells are only counted, and written once something follows.
+    let empty = 0
+    const rest = (): void => {
+      if (empty === 0) return
+      if (last !== undefined && last[1] === undefined && last[2] === undefined) last[0] += ' '.repeat(empty)
+      else runs.push((last = [' '.repeat(empty), undefined, undefined]))
+      empty = 0
     }
+    for (let column = 0; column < columns; column++) {
+      const cell = row * columns + column
+      if (used[cell] === 0) {
+        empty += 1
+        continue
+      }
+      const from = row * DOWN * across + column * ACROSS
+      for (let i = 0; i < 8; i++) eight[i] = dots[from + (i >> 1) * across + (i & 1)] ?? 0
+      const it = cellOf(marks.get(cell))
+      if (it === BLANK) {
+        empty += 1
+        continue
+      }
+      rest()
+      if (last !== undefined && last[1] === it[1] && last[2] === it[2]) last[0] += it[0]
+      else runs.push((last = [it[0], it[1], it[2]]))
+    }
+    rest()
     picture.push(runs)
   }
 
   return picture
 }
+/** Whether two pictures are the same, which is known at the first cell that isn't. */
+export const isSame = (a: readonly Run[][], b: readonly Run[][]): boolean =>
+  a.length === b.length && a.every((runs, i) => runs.length === b[i]?.length && runs.every(([text, color, back], j) => { const its = b[i]?.[j]; return text === its?.[0] && color === its[1] && back === its[2] }))

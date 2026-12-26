@@ -1,14 +1,14 @@
 import type { ClientModule } from 'claude-code'
 
-import type { Doing, Settings } from '../types'
-import { runsOf } from './dots'
+import type { Doing, Language, Settings } from '../types'
+import { isSame, runsOf } from './dots'
 import type { Run } from './dots'
 import { isCountingDown, isJustNew, seasonAt } from './season'
 import { ANSWERS, draw, eventOf, FLIGHT, GONE, hitAt, isAsleep, isAtWork, isCheering, isPlaying, layoutOf, LIVELY, restOf, RISES, scaleOf, widthOf } from './show'
 import type { Hit, Live, Room } from './show'
 
 /** `line` is the row that the prompt's own line runs through, if it is one of his. On the main screen he has rows of his own above it. */
-export type Props = Doing & Pick<Settings, 'theme' | 'size'> & { columns: number; rows: number; line: number; isCalm: boolean }
+export type Props = Doing & Pick<Settings, 'theme' | 'size'> & { language: Language; columns: number; rows: number; line: number; isCalm: boolean }
 
 /**
  * How often he is drawn, in milliseconds. He is quick while someone is on the move, and slow while he rests: then he only
@@ -35,6 +35,7 @@ const hear = (live: Live, props: Props, now: number, isFirst = false): void => {
   const at = isFirst ? now - 60 : now
   live.doing = props
   live.isLarge = props.size === 'gross'
+  live.language = props.language
   if (live.act !== props.act || isFirst) {
     live.act = props.act
     live.since = isFirst && !isAtWork(props.act) ? at : now
@@ -58,6 +59,8 @@ const hear = (live: Live, props: Props, now: number, isFirst = false): void => {
     if (!isFirst) live.letters.push({ id, way, at: now, ...(to !== undefined && { to }) })
   }
 }
+/** Whether nothing is drawn there. */
+const isClear = ([, color, background]: Run): boolean => color === undefined && background === undefined
 const isMoving = (live: Live, now: number, x: number): boolean =>
   live.pokes.length > 0 || live.letters.length > 0 || live.x !== x || isCheering(live, now) || [...live.grown.values()].some(grown => grown < 1) || live.helpers.some(({ came, left }) => left !== undefined || now - came < RISES + 0.5)
 
@@ -87,7 +90,7 @@ const Terminal: ClientModule<Props, Drawn> = (props, surface) => {
     const now = seconds()
     const { columns, rows, line } = props
     const live: Live = {
-      doing: props, act: props.act, since: now, heard: now, played: now, season: seasonAt(props.theme, at), at, isLarge: props.size === 'gross',
+      doing: props, act: props.act, since: now, heard: now, played: now, season: seasonAt(props.theme, at), at, isLarge: props.size === 'gross', language: props.language,
       helpers: [], pokes: [], grown: new Map(), x: 0, desk: undefined, letters: [], read: 0, isStill: surface.isMotionReduced,
     }
     const fresh: Mine = { live, props, hits: [], room: { columns, rows, line }, last: now, counts: new Map(), isFocused: surface.isWindowFocused, wake: () => undefined }
@@ -95,7 +98,7 @@ const Terminal: ClientModule<Props, Drawn> = (props, surface) => {
     lives.set(surface, fresh)
     hear(live, props, now, true)
     live.x = layoutOf(live, widthOf(fresh.room, scaleOf(live, fresh.room)), now).x
-    let drawn = ''
+    let drawn: Run[][] = []
     let lookedAt = now
     let pace: Pace = 'quick'
     let stop = (): void => undefined
@@ -154,9 +157,8 @@ const Terminal: ClientModule<Props, Drawn> = (props, surface) => {
       live.x = Math.abs(x - live.x) <= steps ? x : live.x + Math.sign(x - live.x) * steps
 
       const rows = picture(fresh, now)
-      const key = JSON.stringify(rows)
-      if (key !== drawn) {
-        drawn = key
+      if (!isSame(rows, drawn)) {
+        drawn = rows
         surface.setState({ rows, columns: fresh.props.columns })
       }
       keep(paceNow(now, x))
@@ -201,15 +203,24 @@ const Terminal: ClientModule<Props, Drawn> = (props, surface) => {
   // What was drawn for another size is no use.
   const rows = state?.columns === columns && state.rows.length === height ? state.rows : picture(mine, seconds())
 
+  // Every piece of text takes the terminal time, so what is clear around everyone is left out: whatever is under it shows either way.
+  const first = rows.findIndex(runs => !runs.every(isClear))
+  const last = rows.findLastIndex(runs => !runs.every(isClear))
+
   return (
-    <Box flexDirection="column" width={columns} height={height}>
-      {rows.map(runs => (
+    <Box flexDirection="column" width={columns} height={height} paddingTop={Math.max(0, first)}>
+      {rows.slice(Math.max(0, first), last + 1).map(runs => (
         <Text wrap="truncate-end">
-          {runs.map(([text, color, background]) => (
-            <Text {...(color !== undefined && { color })} {...(background !== undefined && { backgroundColor: background })}>
-              {text}
-            </Text>
-          ))}
+          {runs.map((run, i) => {
+            const [text, color, background] = run
+            if (isClear(run)) return i > 0 && i === runs.length - 1 ? undefined : text
+
+            return (
+              <Text {...(color !== undefined && { color })} {...(background !== undefined && { backgroundColor: background })}>
+                {text}
+              </Text>
+            )
+          })}
         </Text>
       ))}
     </Box>

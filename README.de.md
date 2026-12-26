@@ -11,6 +11,8 @@ Zu Weihnachten, Silvester und Ostern zieht er sich um.
 
 <p align="center"><sub>Clawd kommt hier direkt aus dem Zeichencode des Mods, das Gespräch daneben ist ein Beispiel. Die Bilder weiter unten sind vergrößert.</sub></p>
 
+> Er spricht Deutsch und Englisch. Am Anfang nimmt er die Sprache deines Computers, mit `/clawd deutsch` oder `/clawd english` stellst du ihn um.
+
 ## Installieren
 
 In Claude Code:
@@ -52,11 +54,11 @@ Auf `auto` richtet sich das Theme nach dem Systemdatum.
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/weihnachten.gif" alt="Clawd mit Weihnachtsmütze im Schnee, ein Geschenk springt auf und der Baum funkelt"><br><b>Weihnachten</b><br>1. bis 26. Dezember</td>
-<td align="center" width="50%"><img src="docs/silvester.gif" alt="Der Countdown auf dem Schild läuft ab, dann steht dort 2027 und Feuerwerk steigt auf"><br><b>Silvester</b><br>27. Dezember bis 3. Januar</td>
+<td align="center" width="50%"><img src="docs/weihnachten-de.gif" alt="Clawd mit Weihnachtsmütze im Schnee, ein Geschenk springt auf und der Baum funkelt"><br><b>Weihnachten</b><br>1. bis 26. Dezember</td>
+<td align="center" width="50%"><img src="docs/silvester-de.gif" alt="Der Countdown auf dem Schild läuft ab, dann steht dort 2027 und Feuerwerk steigt auf"><br><b>Silvester</b><br>27. Dezember bis 3. Januar</td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/ostern.gif" alt="Clawd mit Hasenohren, aus dem großen Ei schaut ein Küken"><br><b>Ostern</b><br>14 Tage vor Ostersonntag bis Ostermontag</td>
+<td align="center" width="50%"><img src="docs/ostern-de.gif" alt="Clawd mit Hasenohren, aus dem großen Ei schaut ein Küken"><br><b>Ostern</b><br>14 Tage vor Ostersonntag bis Ostermontag</td>
 <td align="center" width="50%"><img src="docs/ohne.gif" alt="Clawd schläft mit Nachtmütze, ein Schaf springt über ihn"><br><b>Ohne Theme</b><br>den Rest des Jahres, mit Kaffee und Kaktus</td>
 </tr>
 </table>
@@ -109,7 +111,7 @@ Jedes Theme hat fünf eigene Helfer:
 
 ## Klick ihn an
 
-<p align="center"><img src="docs/klick.gif" alt="Ein Mauszeiger klickt nacheinander auf Mütze, Gesicht, Bauch und Füße. Clawd antwortet jedes Mal anders."></p>
+<p align="center"><img src="docs/klick-de.gif" alt="Ein Mauszeiger klickt nacheinander auf Mütze, Gesicht, Bauch und Füße. Clawd antwortet jedes Mal anders."></p>
 
 Mütze, Gesicht, Bauch, Arme und Füße reagieren verschieden. Auch jeder Helfer und jeder Gegenstand antwortet, und jedes Theme hat eigene Worte dafür.
 
@@ -122,13 +124,17 @@ Mütze, Gesicht, Bauch, Arme und Füße reagieren verschieden. Auch jeder Helfer
 | `/clawd weihnachten`, `silvester`, `ostern` oder `ohne` | legt ein Theme fest |
 | `/clawd klein` oder `/clawd gross` | ändert die Größe |
 | `/clawd aus` oder `/clawd an` | versteckt ihn oder holt ihn zurück |
+| `/clawd deutsch` oder `/clawd english` | legt seine Sprache fest |
+
+Die englischen Wörter, zum Beispiel `/clawd christmas`, gehen auch, egal welche Sprache er spricht.
 
 ## Gut zu wissen
 
 - **Im Vollbild nimmt er keinen Platz weg.** Er schwebt über dem Gespräch, und die Linie über der Eingabe ist sein Boden. Steht dort ein Hinweis, setzt er sich darauf. Außerhalb des Vollbilds bekommt er sechs eigene Zeilen über der Eingabe.
 - **In sehr kleinen Fenstern** bleibt er weg, damit vom Gespräch genug zu sehen ist.
 - **Bei reduzierter Bewegung** hält er still.
-- **Er schaut nur auf die Art der Arbeit:** welches Werkzeug läuft, ob Agenten kommen oder gehen, ob eine Antwort fertig ist und ob dein Kontingent aufgebraucht ist. Er benutzt kein Netzwerk, öffnet keine Dateien und hat keine Abhängigkeiten. Dauerhaft gespeichert werden nur Theme, Größe und ob er versteckt ist.
+- **Er schont den Prozessor.** Während Claude arbeitet, braucht er etwa 7 % eines Prozessorkerns, und etwa 3 %, wenn er sitzt und ruht. Das ist halb so viel wie bei Version 2.0, mit gleicher Bildrate und gleichem Bild. <sub>Gemessen in Claude Code 2.1.353 unter Windows 11 mit einem Ryzen 9 5900XT, als Unterschied zwischen mit und ohne ihn.</sub>
+- **Er schaut nur auf die Art der Arbeit:** welches Werkzeug läuft, ob Agenten kommen oder gehen, ob eine Antwort fertig ist und ob dein Kontingent aufgebraucht ist. Er benutzt kein Netzwerk, öffnet keine Dateien und hat keine Abhängigkeiten. Dauerhaft gespeichert werden nur Theme, Größe, Sprache und ob er versteckt ist.
 
 <details>
 <summary><b>Technik und Mitbauen</b></summary>
@@ -150,7 +156,7 @@ claude plugin test .
 | `hooks/dots.ts` | Farben und Oktanten |
 | `hooks/season.ts` | wann welches Theme dran ist |
 | `hooks/acts.ts` | welches Werkzeug er wie nachspielt |
-| `hooks/words.ts` | was alle sagen, wenn man sie anklickt |
+| `hooks/words.ts` | was alle sagen, wenn man sie anklickt, in beiden Sprachen |
 
 </details>
 
