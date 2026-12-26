@@ -1,0 +1,14 @@
+{
+  "name": "busy-clawd-terminal",
+  "description": "busy-clawd im Terminal: ein kleiner Clawd, der nachspielt, was Claude Code gerade macht",
+  "owner": {
+    "name": "FrediFrech"
+  },
+  "plugins": [
+    {
+      "name": "busy-clawd-terminal",
+      "source": "./",
+      "description": "Ein kleiner Clawd auf der Eingabezeile von Claude Code, mit Themes für Weihnachten, Silvester und Ostern"
+    }
+  ]
+}
