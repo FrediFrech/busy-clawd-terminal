@@ -125,7 +125,7 @@ Mütze, Gesicht, Bauch, Arme und Füße reagieren verschieden. Auch jeder Helfer
 
 ## Gut zu wissen
 
-- **Er nimmt keinen Platz weg.** Im Vollbild schwebt er über dem Gespräch, und die Linie über der Eingabe ist sein Boden. Steht dort ein Hinweis, setzt er sich darauf. Außerhalb des Vollbilds bekommt er sechs eigene Zeilen über der Eingabe.
+- **Im Vollbild nimmt er keinen Platz weg.** Er schwebt über dem Gespräch, und die Linie über der Eingabe ist sein Boden. Steht dort ein Hinweis, setzt er sich darauf. Außerhalb des Vollbilds bekommt er sechs eigene Zeilen über der Eingabe.
 - **In sehr kleinen Fenstern** bleibt er weg, damit vom Gespräch genug zu sehen ist.
 - **Bei reduzierter Bewegung** hält er still.
 - **Er schaut nur auf die Art der Arbeit:** welches Werkzeug läuft, ob Agenten kommen oder gehen, ob eine Antwort fertig ist und ob dein Kontingent aufgebraucht ist. Er benutzt kein Netzwerk, öffnet keine Dateien und hat keine Abhängigkeiten. Dauerhaft gespeichert werden nur Theme, Größe und ob er versteckt ist.
