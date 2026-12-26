@@ -7,7 +7,7 @@ A small Clawd stands on Claude Code's prompt line and acts out what Claude is do
 He dresses up for Christmas, New Year's Eve and Easter.
 </p>
 
-<p align="center"><img src="docs/held.gif" alt="Clawd in a Santa hat stands on the prompt line beside presents and a Christmas tree. He thinks, reads, writes code, gets three helpers, runs a command and cheers at the end."></p>
+<p align="center"><img src="docs/held-en.gif" alt="Clawd in a Santa hat stands on the prompt line beside presents and a Christmas tree. He thinks, reads, writes code, gets three helpers, runs a command and cheers at the end."></p>
 
 <p align="center"><sub>Clawd is drawn here by the mod's own code, and the conversation beside him is an example. The pictures further down are enlarged.</sub></p>
 
