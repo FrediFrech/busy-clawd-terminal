@@ -11,7 +11,7 @@ He dresses up for Christmas, New Year's Eve and Easter.
 
 <p align="center"><sub>Clawd is drawn here by the mod's own code, and the conversation beside him is an example. The pictures further down are enlarged.</sub></p>
 
-> He speaks German when you click him, and the options of `/clawd` are in German too. Everything is translated [below](#commands).
+> He speaks German when you click him, and the options of `/clawd` are in German too. They are translated under [Commands](#commands).
 
 ## Install
 
