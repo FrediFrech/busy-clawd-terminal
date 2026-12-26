@@ -1,17 +1,19 @@
-<h1 align="center">busy-clawd im Terminal</h1>
+<h1 align="center">busy-clawd for the terminal</h1>
+
+<p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
 
 <p align="center">
-Ein kleiner Clawd steht auf der Eingabezeile von Claude Code und spielt nach, was Claude gerade macht.<br>
-Zu Weihnachten, Silvester und Ostern zieht er sich um.
+A small Clawd stands on Claude Code's prompt line and acts out what Claude is doing.<br>
+He dresses up for Christmas, New Year's Eve and Easter.
 </p>
 
-<p align="center"><img src="docs/held.gif" alt="Clawd mit Weihnachtsmütze steht neben Geschenken und Tannenbaum auf der Eingabezeile. Er denkt nach, liest, schreibt Code, bekommt drei Helfer, führt einen Befehl aus und jubelt am Ende."></p>
+<p align="center"><img src="docs/held.gif" alt="Clawd in a Santa hat stands on the prompt line beside presents and a Christmas tree. He thinks, reads, writes code, gets three helpers, runs a command and cheers at the end."></p>
 
-<p align="center"><sub>Clawd kommt hier direkt aus dem Zeichencode des Mods, das Gespräch daneben ist ein Beispiel. Die Bilder weiter unten sind vergrößert.</sub></p>
+<p align="center"><sub>Clawd is drawn here by the mod's own code, and the conversation beside him is an example. The pictures further down are enlarged.</sub></p>
 
-> **English:** A small Clawd who stands on Claude Code's prompt line in the terminal and acts out what Claude is doing, with themes for Christmas, New Year's Eve and Easter. His words and commands are in German.
+> He speaks German when you click him, and the options of `/clawd` are in German too. Everything is translated [below](#commands).
 
-## Installieren
+## Install
 
 In Claude Code:
 
@@ -19,21 +21,21 @@ In Claude Code:
 /plugin install busy-clawd-terminal --marketplace FrediFrech/busy-clawd-terminal
 ```
 
-Oder in der Shell:
+Or in your shell:
 
 ```
 claude plugin install busy-clawd-terminal --marketplace FrediFrech/busy-clawd-terminal
 ```
 
-Danach Claude Code neu starten, und er steht da.
+Then restart Claude Code, and there he is.
 
-**Das braucht er:**
+**What he needs:**
 
-- ein Terminal, das Unicode-Oktanten selbst zeichnet, zum Beispiel Windows Terminal ab 1.25
-- Claude Code in einer aktuellen Version (getestet mit 2.1.353 unter Windows 11)
+- a terminal that draws Unicode octants itself, such as Windows Terminal 1.25 or newer
+- a recent version of Claude Code (tested with 2.1.353 on Windows 11)
 
 <details>
-<summary><b>Aktualisieren und entfernen</b></summary>
+<summary><b>Update and remove</b></summary>
 
 ```
 claude plugin marketplace update busy-clawd-terminal
@@ -46,116 +48,119 @@ claude plugin uninstall busy-clawd-terminal@busy-clawd-terminal
 
 </details>
 
-## Vier Themes
+## Four themes
 
-Auf `auto` richtet sich das Theme nach dem Systemdatum.
-
-<table>
-<tr>
-<td align="center" width="50%"><img src="docs/weihnachten.gif" alt="Clawd mit Weihnachtsmütze im Schnee, ein Geschenk springt auf und der Baum funkelt"><br><b>Weihnachten</b><br>1. bis 26. Dezember</td>
-<td align="center" width="50%"><img src="docs/silvester.gif" alt="Der Countdown auf dem Schild läuft ab, dann steht dort 2027 und Feuerwerk steigt auf"><br><b>Silvester</b><br>27. Dezember bis 3. Januar</td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/ostern.gif" alt="Clawd mit Hasenohren, aus dem großen Ei schaut ein Küken"><br><b>Ostern</b><br>14 Tage vor Ostersonntag bis Ostermontag</td>
-<td align="center" width="50%"><img src="docs/ohne.gif" alt="Clawd schläft mit Nachtmütze, ein Schaf springt über ihn"><br><b>Ohne Theme</b><br>den Rest des Jahres, mit Kaffee und Kaktus</td>
-</tr>
-</table>
-
-In der letzten Stunde des Jahres zählt sein Schild die Sekunden herunter.
-
-## Während Claude arbeitet
+On `auto`, the theme follows your computer's date.
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/nachricht.gif" alt="Clawd steht unter einer Denkblase"><br><b>Deine Nachricht kommt an</b><br>Er denkt im Stehen nach</td>
-<td align="center" width="33%"><img src="docs/lesen.gif" alt="Auf dem Laptop wandern Textzeilen vorbei"><br><b>Lesen und suchen</b><br>Zeile für Zeile</td>
-<td align="center" width="33%"><img src="docs/code.gif" alt="Clawd tippt, bunte Codezeilen laufen über den Laptop"><br><b>Code schreiben</b><br>Bunte Zeilen</td>
+<td align="center" width="50%"><img src="docs/weihnachten.gif" alt="Clawd in a Santa hat in the snow, a present pops open and the tree sparkles"><br><b>Christmas</b><br>December 1 to 26</td>
+<td align="center" width="50%"><img src="docs/silvester.gif" alt="The countdown on the sign runs out, then it says 2027 and fireworks go up"><br><b>New Year's Eve</b><br>December 27 to January 3</td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="docs/befehl.gif" alt="Clawd tippt, grüne Zeilen laufen über ein dunkles Terminal"><br><b>Befehl ausführen</b><br>Ein kleines Terminal</td>
-<td align="center" width="33%"><img src="docs/web.gif" alt="Auf dem Laptop lädt eine Webseite"><br><b>Im Web unterwegs</b><br>Seiten laden</td>
-<td align="center" width="33%"><img src="docs/antwort.gif" alt="Clawd tippt, eine helle Seite füllt sich mit Text"><br><b>Antwort schreiben</b><br>Eine Seite füllt sich</td>
-</tr>
-<tr>
-<td align="center" width="33%"><img src="docs/komprimieren.gif" alt="Clawd drückt einen Papierstapel zusammen"><br><b>Gespräch komprimieren</b><br>Er drückt den Papierstapel platt</td>
-<td align="center" width="33%"><img src="docs/verbindung.gif" alt="Der Laptop zeigt ein Ausrufezeichen auf rotem Grund, Clawd schaut traurig"><br><b>Keine Verbindung</b><br>Rotes Ausrufezeichen</td>
-<td align="center" width="33%"><img src="docs/fertig.gif" alt="Clawd hüpft mit erhobenen Armen im Konfetti"><br><b>Fertig</b><br>Drei Hüpfer und Konfetti</td>
+<td align="center" width="50%"><img src="docs/ostern.gif" alt="Clawd with bunny ears, a chick peeks out of the big egg"><br><b>Easter</b><br>14 days before Easter Sunday to Easter Monday</td>
+<td align="center" width="50%"><img src="docs/ohne.gif" alt="Clawd sleeps in a nightcap, a sheep jumps over him"><br><b>No theme</b><br>the rest of the year, with coffee and a cactus</td>
 </tr>
 </table>
 
-Nach 24 Sekunden ohne Neuigkeiten setzt er sich hin, nach drei Minuten schläft er ein. Ist dein Kontingent aufgebraucht, schläft er sofort.
+In the last hour of the year, his sign counts down the seconds.
 
-## Seine Helfer
+## While Claude works
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/agenten.gif" alt="Wichtel, Rentier und Schneemann tauchen neben Clawd auf, arbeiten mit und verschwinden wieder"><br><b>Agenten arbeiten für ihn</b><br>Für jeden kommt ein Helfer, bis zu fünf sind zu sehen</td>
-<td align="center" width="50%"><img src="docs/brief.gif" alt="Ein Briefumschlag fliegt zwischen Clawd und seinen Helfern hin und her"><br><b>Nachrichten</b><br>Sie fliegen als Brief hin und her</td>
+<td align="center" width="33%"><img src="docs/nachricht.gif" alt="Clawd stands under a thought bubble"><br><b>Your message arrives</b><br>He thinks on his feet</td>
+<td align="center" width="33%"><img src="docs/lesen.gif" alt="Lines of text move past on the laptop"><br><b>Reading and searching</b><br>Line by line</td>
+<td align="center" width="33%"><img src="docs/code.gif" alt="Clawd types, colorful lines of code run across the laptop"><br><b>Writing code</b><br>Colorful lines</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/befehl.gif" alt="Clawd types, green lines run across a dark terminal"><br><b>Running a command</b><br>A small terminal</td>
+<td align="center" width="33%"><img src="docs/web.gif" alt="A web page loads on the laptop"><br><b>Browsing the web</b><br>Pages loading</td>
+<td align="center" width="33%"><img src="docs/antwort.gif" alt="Clawd types, a bright page fills with text"><br><b>Writing a reply</b><br>A page filling up</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/komprimieren.gif" alt="Clawd presses a stack of paper together"><br><b>Compacting the conversation</b><br>He squashes the stack of paper</td>
+<td align="center" width="33%"><img src="docs/verbindung.gif" alt="The laptop shows an exclamation mark on red, Clawd looks sad"><br><b>No connection</b><br>A red exclamation mark</td>
+<td align="center" width="33%"><img src="docs/fertig.gif" alt="Clawd hops with raised arms in confetti"><br><b>Done</b><br>Three hops and confetti</td>
 </tr>
 </table>
 
-Jedes Theme hat fünf eigene Helfer:
+After 24 quiet seconds he sits down, and after three minutes he falls asleep. If you run out of usage, he goes to sleep right away.
+
+## His helpers
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/helfer-weihnachten.gif" alt="Wichtel, Rentier, Schneemann, Lebkuchen und Engel neben Clawd"><br><b>Weihnachten</b><br>Wichtel, Rentier, Schneemann, Lebkuchen, Engel</td>
-<td align="center" width="50%"><img src="docs/helfer-silvester.gif" alt="Fünf Silvester-Helfer neben Clawd"><br><b>Silvester</b><br>Partygast, Glücksschwein, Schornsteinfeger, Sektkellner, Kleeblatt</td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/helfer-ostern.gif" alt="Hase, Küken, Schaf, Marienkäfer und Osterei neben Clawd"><br><b>Ostern</b><br>Hase, Küken, Schaf, Marienkäfer, Osterei</td>
-<td align="center" width="50%"><img src="docs/helfer-ohne.gif" alt="Fünf kleine Clawds mit Stift, Schraubenschlüssel, Buch, Lupe und Tasse"><br><b>Ohne Theme</b><br>mit Stift, Schraubenschlüssel, Buch, Lupe und Tasse</td>
+<td align="center" width="50%"><img src="docs/agenten.gif" alt="An elf, a reindeer and a snowman pop up beside Clawd, work with him and leave again"><br><b>Agents work for him</b><br>A helper for each one, up to five at a time</td>
+<td align="center" width="50%"><img src="docs/brief.gif" alt="An envelope flies back and forth between Clawd and his helpers"><br><b>Messages</b><br>They fly back and forth as letters</td>
 </tr>
 </table>
 
-## Klick ihn an
+Every theme has five helpers of its own:
 
-<p align="center"><img src="docs/klick.gif" alt="Ein Mauszeiger klickt nacheinander auf Mütze, Gesicht, Bauch und Füße. Clawd antwortet jedes Mal anders."></p>
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/helfer-weihnachten.gif" alt="Elf, reindeer, snowman, gingerbread and angel beside Clawd"><br><b>Christmas</b><br>elf, reindeer, snowman, gingerbread, angel</td>
+<td align="center" width="50%"><img src="docs/helfer-silvester.gif" alt="Five New Year's Eve helpers beside Clawd"><br><b>New Year's Eve</b><br>party guest, lucky pig, chimney sweep, waiter with champagne, four-leaf clover</td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/helfer-ostern.gif" alt="Bunny, chick, sheep, ladybug and Easter egg beside Clawd"><br><b>Easter</b><br>bunny, chick, sheep, ladybug, Easter egg</td>
+<td align="center" width="50%"><img src="docs/helfer-ohne.gif" alt="Five small Clawds with a pencil, a wrench, a book, a magnifying glass and a cup"><br><b>No theme</b><br>with a pencil, a wrench, a book, a magnifying glass and a cup</td>
+</tr>
+</table>
 
-Mütze, Gesicht, Bauch, Arme und Füße reagieren verschieden. Auch jeder Helfer und jeder Gegenstand antwortet, und jedes Theme hat eigene Worte dafür.
+## Click him
 
-## Befehle
+<p align="center"><img src="docs/klick.gif" alt="A mouse pointer clicks his hat, face, belly and feet in turn. Clawd answers differently each time."></p>
 
-| Befehl | Was er macht |
+His hat, face, belly, arms and feet all react differently. Every helper and every object answers too, and each theme has words of its own. In the picture he says "My hat!", "Ho ho ho!", "Full of cookies!" and "Jingle Bells!".
+
+## Commands
+
+| Command | What it does |
 | --- | --- |
-| `/clawd` | zeigt die Einstellungen und die nächsten Themes |
-| `/clawd auto` | wählt das Theme nach dem Datum |
-| `/clawd weihnachten`, `silvester`, `ostern` oder `ohne` | legt ein Theme fest |
-| `/clawd klein` oder `/clawd gross` | ändert die Größe |
-| `/clawd aus` oder `/clawd an` | versteckt ihn oder holt ihn zurück |
+| `/clawd` | shows the settings and the next themes |
+| `/clawd auto` | picks the theme by date |
+| `/clawd weihnachten` | Christmas |
+| `/clawd silvester` | New Year's Eve |
+| `/clawd ostern` | Easter |
+| `/clawd ohne` | no theme |
+| `/clawd klein` or `/clawd gross` | small or large |
+| `/clawd aus` or `/clawd an` | hides him or brings him back |
 
-## Gut zu wissen
+## Good to know
 
-- **Im Vollbild nimmt er keinen Platz weg.** Er schwebt über dem Gespräch, und die Linie über der Eingabe ist sein Boden. Steht dort ein Hinweis, setzt er sich darauf. Außerhalb des Vollbilds bekommt er sechs eigene Zeilen über der Eingabe.
-- **In sehr kleinen Fenstern** bleibt er weg, damit vom Gespräch genug zu sehen ist.
-- **Bei reduzierter Bewegung** hält er still.
-- **Er schaut nur auf die Art der Arbeit:** welches Werkzeug läuft, ob Agenten kommen oder gehen, ob eine Antwort fertig ist und ob dein Kontingent aufgebraucht ist. Er benutzt kein Netzwerk, öffnet keine Dateien und hat keine Abhängigkeiten. Dauerhaft gespeichert werden nur Theme, Größe und ob er versteckt ist.
+- **In fullscreen he takes up no space.** He floats over the conversation, and the line above the prompt is his floor. If there is a hint on it, he sits on top. Outside fullscreen he gets six rows of his own above the prompt.
+- **In very small windows** he stays away, so that enough of the conversation is visible.
+- **With reduced motion** he keeps still.
+- **He only looks at the kind of work:** which tool is running, whether agents come or go, whether a reply is finished and whether your usage has run out. He uses no network, opens no files and has no dependencies. Only the theme, the size and whether he is hidden are saved.
 
 <details>
-<summary><b>Technik und Mitbauen</b></summary>
+<summary><b>How it works, and working on him</b></summary>
 
-Gezeichnet wird mit Unicode-Oktanten, das sind 2 × 4 Punkte pro Zelle. Neu gemalt wird nur, wenn sich das Bild geändert hat: 20-mal pro Sekunde, wenn sich jemand bewegt, 10-mal bei der Arbeit und bei den kleinen Szenen in der Ruhe, dazwischen nur ein- bis zweimal.
+He is drawn with Unicode octants, which are 2 × 4 dots per cell. He is only repainted when the picture has changed: 20 times a second while someone is moving, 10 times during work and the small scenes while he rests, and only once or twice in between.
 
 ```
-claude --plugin-dir .          # deine Kopie ausprobieren
+claude --plugin-dir .          # try your copy
 claude plugin validate .
 claude plugin test .
 ```
 
-| Datei | Inhalt |
+| File | What's in it |
 | --- | --- |
-| `hooks/register.tsx` | verfolgt die Sitzung und stellt ihn auf die Eingabezeile |
-| `hooks/terminal.tsx` | zeichnet jedes Bild und nimmt Klicks an |
-| `hooks/show.ts` | Bewegungen, Szenen, Gegenstände und Helfer |
-| `hooks/sprites.ts` | alle Figuren, ein Buchstabe pro Punkt |
-| `hooks/dots.ts` | Farben und Oktanten |
-| `hooks/season.ts` | wann welches Theme dran ist |
-| `hooks/acts.ts` | welches Werkzeug er wie nachspielt |
-| `hooks/words.ts` | was alle sagen, wenn man sie anklickt |
+| `hooks/register.tsx` | follows the session and puts him on the prompt line |
+| `hooks/terminal.tsx` | draws each frame and hears clicks |
+| `hooks/show.ts` | movements, scenes, objects and helpers |
+| `hooks/sprites.ts` | every drawing, one letter per dot |
+| `hooks/dots.ts` | colors and octants |
+| `hooks/season.ts` | which theme is on when |
+| `hooks/acts.ts` | which tool he acts out how |
+| `hooks/words.ts` | what everyone says when clicked |
 
 </details>
 
-## Herkunft und Lizenz
+## Origin and license
 
-Nach dem Original [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd) für die Desktop-App. Figuren und Animationen sind für das Terminal neu gezeichnet. Der Code steht unter der [MIT-Lizenz](LICENSE).
+Based on the original [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd) for the desktop app. The characters and animations are redrawn for the terminal. The code is under the [MIT license](LICENSE).
 
-Ein Fan-Projekt, nicht von Anthropic gemacht oder unterstützt. Clawd gehört Anthropic und ist von der Lizenz nicht erfasst.
+A fan project, not made or endorsed by Anthropic. Clawd belongs to Anthropic and is not covered by the license.

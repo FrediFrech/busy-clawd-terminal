@@ -1,6 +1,6 @@
 {
   "name": "busy-clawd-terminal",
-  "description": "busy-clawd im Terminal: ein kleiner Clawd, der nachspielt, was Claude Code gerade macht",
+  "description": "busy-clawd for the terminal: a small Clawd who acts out what Claude Code is doing",
   "owner": {
     "name": "FrediFrech"
   },
@@ -8,7 +8,7 @@
     {
       "name": "busy-clawd-terminal",
       "source": "./",
-      "description": "Ein kleiner Clawd auf der Eingabezeile von Claude Code, mit Themes für Weihnachten, Silvester und Ostern"
+      "description": "A small Clawd on Claude Code's prompt line, with themes for Christmas, New Year's Eve and Easter"
     }
   ]
 }
