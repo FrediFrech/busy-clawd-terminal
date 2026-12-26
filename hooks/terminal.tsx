@@ -73,7 +73,7 @@ const Terminal: ClientModule<Props, Drawn> = (props, surface) => {
     const { columns, rows, line, isCalm } = it.props
     const beneath = isCalm ? [] : [...surface.beneath]
     const full = beneath.filter(({ x, y, columns: wide, rows: high, kind }) => kind === 'conversation' && high === 1 && y >= line && y < rows && x <= 0 && x + wide >= columns).map(({ y }) => y)
-    it.room = { columns, rows, line: full.length > 0 ? Math.min(...full) : line, ...(isCalm && { sunk: 2 }) }
+    it.room = { columns, rows, line: full.length > 0 ? Math.min(...full) : line, ...(isCalm && { isOwn: true }) }
 
     return { isFree: (column, row) => !beneath.some(({ x, y, columns: wide, rows: high }) => column >= x && column < x + wide && row >= y && row < y + high) }
   }

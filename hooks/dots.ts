@@ -127,6 +127,12 @@ export const sink = (canvas: Canvas, other: Canvas, by: number, until: number): 
     }
   }
 }
+/** Makes whatever stands in the upper half of a row of cells reach down to the end of it. */
+export const stretch = ({ columns, dots }: Canvas, row: number): void => {
+  const across = columns * ACROSS
+  const from = row * DOWN * across
+  for (const i of [2, 3]) dots.copyWithin(from + i * across, from + across, from + 2 * across)
+}
 
 const CHANNELS = COLORS.map(color => (color === undefined ? [0, 0, 0] : [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16))))
 /** How far two colors are apart. */

@@ -1,6 +1,6 @@
 {
   "name": "busy-clawd-terminal",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "A small Clawd who stands on the terminal's prompt line and acts out what Claude is doing, with themes for Christmas, New Year's Eve and Easter. Terminal port of samyin999/busy-clawd.",
   "license": "MIT",
   "author": {

@@ -75,6 +75,48 @@ test('the line of the prompt has no gaps under anyone, whatever happens', () => 
   expect(feet > 0).toBe(true)
 })
 
+test('no cell of the terminal needs more colors than it can show, so nothing spills over its edge', () => {
+  const doing = { task: null, computer: 0, helpers: [], born: 0 }
+  const spills = new Set<string>()
+  let cells = 0
+  for (const season of ['weihnachten', 'silvester', 'ostern', undefined] as const) {
+    for (const act of ['idle', 'command', 'code', 'read', 'web', 'reply', 'think', 'stuck', 'compact', 'team'] as const satisfies readonly Act[]) {
+      for (const [isLarge, isOwn, clicked] of [[false, false], [true, false], [false, true], [false, false, 'laptop']] as const) {
+        const live: Live = {
+          doing: { ...doing, act }, act, since: 100, heard: 100, played: 90, season, at: new Date(2026, 11, 28), isLarge, language: 'english',
+          helpers: act === 'team' ? [0, 1, 2, 3, 4].map(id => ({ id, look: id, came: 90 })) : [], pokes: clicked === undefined ? [] : [{ what: clicked, at: 100, count: 0 }],
+          grown: new Map(), x: 0, desk: undefined, letters: [], read: 0, isStill: act === 'idle',
+        }
+        const room = { columns: 44, rows: 14, line: 9, ...(isOwn && { isOwn: true as const }) }
+        // Only what there is room for has come up.
+        const { x, things } = layoutOf(live, 88 / (isLarge && act !== 'team' ? 2 : 1), 100)
+        live.x = x
+        live.grown = new Map([...things, 'laptop'].map(name => [name, 1]))
+        for (let now = 100.05; now < 106; now += 1.13) {
+          const { canvas } = draw(live, room, now, () => true)
+          for (let cell = 0; cell < room.columns * room.rows; cell++) {
+            if (canvas.marks.has(cell)) continue
+            const from = Math.floor(cell / room.columns) * 4 * 88 + (cell % room.columns) * 2
+            // The first two colors in it, whether there is a third, and whether some of it is clear.
+            let [one, two, isFull, isTooMuch] = [0, 0, true, false]
+            for (let i = 0; i < 8; i++) {
+              const dot = canvas.dots[from + (i >> 1) * 88 + (i & 1)] ?? 0
+              if (dot === 0) isFull = false
+              else if (one === 0 || dot === one) one = dot
+              else if (two === 0 || dot === two) two = dot
+              else isTooMuch = true
+            }
+            if (one !== 0) cells += 1
+            if (isTooMuch || (two !== 0 && !isFull)) spills.add([season, act, isLarge ? 'large' : isOwn ? 'own' : 'line', clicked, cell % room.columns, Math.floor(cell / room.columns)].join(' '))
+          }
+        }
+      }
+    }
+  }
+  expect([...spills].slice(0, 60)).toEqual([])
+  expect(cells > 0).toBe(true)
+})
+
 test('/clawd changes the theme and tells what comes next', async ($, on) => {
   const kept: unknown[] = []
   on('state.get', (_, e) => ({ value: { value: e.key === 'settings' ? { theme: 'auto', size: 'klein', isOff: false, language: 'deutsch' } : undefined, version: 1 } }))

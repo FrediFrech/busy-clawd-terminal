@@ -1,5 +1,5 @@
 import type { Act, Doing, Language } from '../types'
-import { box, canvasOf, clear, DOWN, mark, sink, stamp, under, write } from './dots'
+import { box, canvasOf, clear, DOWN, mark, sink, stamp, stretch, under, write } from './dots'
 import type { Canvas, Ink, Sprite } from './dots'
 import { isJustNew, newYearIn, signOf } from './season'
 import type { Season } from './season'
@@ -15,8 +15,8 @@ export type Room = {
   columns: number
   rows: number
   line: number
-  /** Dots he stands lower than usual, where he has rows of his own above the line and not the line itself. */
-  sunk?: number
+  /** Whether these are rows of his own above the line, and not the line itself: then everyone stands right at the bottom of them. */
+  isOwn?: true
 }
 export type Poke = { what: string; at: number; count: number }
 /** One who helps him: the number of the agent, which of the five it is, when it came, and when and how it left. */
@@ -105,7 +105,7 @@ const lift = (pen: Pen, x: number, width: number): Pen => {
 }
 const across = ({ scale }: Pen, x: number): number => x * scale
 /** The line is through the middle of its row: dots 0 and 1 of a drawing end right on it, and -1 is the lowest one above. */
-const down = ({ scale, room, raised }: Pen, y: number): number => room.line * DOWN + (room.sunk ?? 0) + (y - raised) * scale - (scale - 1) * 2
+const down = ({ scale, room, raised }: Pen, y: number): number => room.line * DOWN + (y - raised) * scale - (scale - 1) * 2
 const put = (pen: Pen, sprite: Sprite, x: number, y: number, inks: Partial<Record<Ink, Ink>> = {}, isFlipped = false): void => {
   if (pen.scale === 1) return stamp(pen.canvas, sprite, across(pen, x), down(pen, y), inks, isFlipped)
   stamp(pen.canvas, sprite.flatMap(row => [row, row].map(it => [...it].map(dot => dot + dot).join(''))), across(pen, x), down(pen, y), inks, isFlipped)
@@ -129,12 +129,15 @@ const say = (pen: Pen, x: number, y: number, words: string): void => {
 }
 /** Legs are drawn with characters that have the line in them, so that it goes on under their feet. */
 const legs = (pen: Pen, x: number, at: readonly number[], ink: Ink, up: number, step: number): void => {
+  // In rows of his own the ground is lower. His body reaches down a bit then, or his legs would be too long for it.
+  const lower = pen.room.isOwn ? 1 : 0
+  if (lower > 0) fill(pen, x, -up, (at.at(-1) ?? 0) * 2 + 2, 1, ink)
   at.forEach((leg, i) => {
     // Walking, every other foot is in the air.
     if (step >= 0 && (i + step) % 2 === 0) return
     if (pen.raised > 0) return
-    if (pen.scale === 1 && up === 0 && pen.room.sunk === undefined) mark(pen.canvas, Math.floor(x / 2) + leg, pen.room.line, { char: '┸', ink })
-    else fill(pen, x + leg * 2 + (leg * 2 < 4 ? 1 : 0), -up, 1, 2, ink)
+    if (pen.scale === 1 && up === 0 && pen.room.isOwn === undefined) mark(pen.canvas, Math.floor(x / 2) + leg, pen.room.line, { char: '┸', ink })
+    else fill(pen, x + leg * 2 + (leg * 2 < 4 ? 1 : 0), lower - up, 1, up === 0 ? 2 - lower : 2, ink)
   })
 }
 const touch = ({ hits, raised }: Pen, what: string, x: number, y: number, width: number, height: number): void => {
@@ -238,9 +241,9 @@ const firework = (pen: Pen, x: number, top: number, age: number, seed: number): 
 
 // ---- He himself ----
 
-type Pose = { eyes: Eyes; up: number; dx: number; left: number; right: number; reach: number; step: number; squash: number; hat: number; blush: boolean; isTurned: boolean }
+type Pose = { eyes: Eyes; up: number; dx: number; left: number; right: number; reach: number; step: number; squash: number; hat: number; isTurned: boolean }
 /** Arms are given by how far up they are from where they rest. */
-const AT_REST: Pose = { eyes: 'open', up: 0, dx: 0, left: 0, right: 0, reach: 0, step: -1, squash: 0, hat: 0, blush: false, isTurned: false }
+const AT_REST: Pose = { eyes: 'open', up: 0, dx: 0, left: 0, right: 0, reach: 0, step: -1, squash: 0, hat: 0, isTurned: false }
 const UP = 4
 
 /** He blinks now and then, by the clock, so that there is no need to look any more often than that. */
@@ -355,7 +358,7 @@ const acting = (live: Live, now: number): Pose => {
     case 'spent':
       return { ...AT_REST, eyes: 'asleep' }
     case 'done':
-      if (t < CHEERS) return { ...AT_REST, eyes: 'happy', up: hops(t, 6, 3, 0.5), left: UP + (Math.floor(t * 8) % 2), right: UP + (Math.floor(t * 8 + 1) % 2), blush: true }
+      if (t < CHEERS) return { ...AT_REST, eyes: 'happy', up: hops(t, 6, 3, 0.5), left: UP + (Math.floor(t * 8) % 2), right: UP + (Math.floor(t * 8 + 1) % 2) }
       if (t < 6) return { ...AT_REST, eyes: blinks ? 'shut' : 'happy' }
   }
   if (isPlaying(live, now)) return pastime(Math.floor(live.played), now - live.played, AT_REST)
@@ -372,9 +375,9 @@ const answering = (how: Answer, t: number, pose: Pose): Pose => {
   const ends = t > ANSWERS - 0.25
   switch (how) {
     case 'love':
-      return { ...pose, eyes: ends ? 'happy' : 'love', blush: true, up: hops(t, 3, 2), dx: 0 }
+      return { ...pose, eyes: ends ? 'happy' : 'love', up: hops(t, 3, 2), dx: 0 }
     case 'laugh':
-      return { ...pose, eyes: 'laugh', dx: ends ? 0 : [0, 1, 0, -1][Math.floor(t * 12) % 4] ?? 0, squash: (Math.floor(t * 8) % 2) * 2, left: 1, right: 1, blush: true }
+      return { ...pose, eyes: 'laugh', dx: ends ? 0 : [0, 1, 0, -1][Math.floor(t * 12) % 4] ?? 0, squash: (Math.floor(t * 8) % 2) * 2, left: 1, right: 1 }
     case 'wave':
       return { ...pose, eyes: 'happy', right: ends ? 0 : UP + (Math.floor(t * 9) % 2) }
     case 'five':
@@ -393,7 +396,7 @@ const answering = (how: Answer, t: number, pose: Pose): Pose => {
     case 'sneeze':
       return t < 0.55 ? { ...pose, eyes: 'shut', left: 1, right: 1 } : { ...pose, eyes: t < 0.9 ? 'laugh' : 'happy', squash: t < 0.75 ? 2 : 0, dx: t < 0.75 ? -2 : 0, hat: hop(t - 0.55, 4, 0.4) }
     default:
-      return { ...pose, eyes: 'wink', right: t < 1 ? 1 : 0, blush: true }
+      return { ...pose, eyes: 'wink', right: t < 1 ? 1 : 0 }
   }
 }
 
@@ -419,8 +422,7 @@ const him = (pen: Pen, live: Live, x: number, now: number, isWalking: boolean): 
   const near = 2 + pose.reach
   fill(pen, bodyX - near, Math.min(lowest, top + 3 - pose.left), near, 2, 'o')
   fill(pen, bodyX + 10, Math.min(lowest, top + 3 - pose.right), 2, 2, 'o')
-  if (!pose.isTurned) for (const [ex, ey] of EYES[isSitting && pose.eyes === 'wide' ? 'tall' : pose.eyes]) if (pose.squash === 0 || ey < 6) fill(pen, bodyX + ex, top + ey - pose.squash, 1, 1, pose.eyes === 'love' ? 'r' : 'k')
-  if (pose.blush && pose.eyes !== 'love') for (const cheek of [0, 9]) fill(pen, bodyX + cheek, top + 4 - pose.squash, 1, 1, 'p')
+  if (!pose.isTurned) for (const [ex, ey] of EYES[isSitting && pose.eyes === 'wide' ? 'tall' : pose.eyes]) if (pose.squash === 0 || ey < 6) fill(pen, bodyX + ex, top + ey - pose.squash / 2, 1, 1, pose.eyes === 'love' ? 'r' : 'k')
   const isNight = isAsleep(live, now) && answer === undefined
   // In the season he sleeps in the hat he has on.
   const hat: Sprite | undefined = live.season === 'silvester' && (top + 6) % 4 !== 0 ? HATS.lowcone : live.season !== undefined ? HATS[HAT_FOR[live.season]] : isNight ? HATS.night : undefined
@@ -500,53 +502,73 @@ const thought = (pen: Pen, x: number, now: number, live: Live): void => {
 // ---- His laptop ----
 
 const LAPTOP = 14
+/**
+ * A cell only has room for two colors. So the screen fills whole cells, two up and four across between the sides of its case,
+ * and what is written in one of them is all of one color. The top of the case and the keys are in cells of their own.
+ */
 const screen = (pen: Pen, live: Live, x: number, now: number): void => {
   const { age, count } = pokeOf(live, 'laptop', now)
   const t = now - live.since
   const act = live.act === 'think' || live.act === 'pause' || live.act === 'lost' ? (live.doing.task ?? 'code') : live.act
-  const top = -8 - (age >= 0 ? hops(age, 3, 2, 0.3) : 0)
+  // It only ever jumps by a whole cell.
+  const top = -8 - (age >= 0 && hops(age, 3, 2, 0.3) > 0 ? DOWN / pen.scale : 0)
   const isPage = act === 'reply' || act === 'read' || act === 'web'
   const back: Ink = live.act === 'stuck' ? 'R' : age >= 0 && count % 3 === 1 ? 'B' : isPage ? 'w' : 's'
-  // The lid, in its case, and the keys right on the line.
-  fill(pen, x, top, 12, 8, 't')
-  fill(pen, x + 1, top, 10, 7, back)
-  fill(pen, x, top, 12, 1, 't')
+  fill(pen, x, top - 1, 12, 9, 't')
+  fill(pen, x + 1, top, 10, 8, back)
+  fill(pen, x, top + 8, 12, -8 - top, 't')
   fill(pen, x, 0, LAPTOP, 2, 't')
-  touch(pen, 'laptop', x, -8, LAPTOP, 10)
-  const line = (row: number, from: number, width: number, ink: Ink): void => fill(pen, x + 2 + from, top + 2 + row * 2, Math.max(0, Math.min(8 - from, width)), 1, ink)
+  touch(pen, 'laptop', x, -9, LAPTOP, 11)
   if (age >= 0) {
     // It smiles back.
     for (const [ex, ey] of [[4, 2], [7, 2], [3, 4], [8, 4], [4, 5], [5, 5], [6, 5], [7, 5]] as const) fill(pen, x + ex, top + ey, 1, 1, isPage && count % 3 !== 1 ? 'k' : 'l')
-    say(pen, x + 6, top, pick(pen.words.things.laptop, count))
-    burst(pen, 'sparks', x + 6, top - 1, age, count, 5)
+    say(pen, x + 6, top - 1, pick(pen.words.things.laptop, count))
+    burst(pen, 'sparks', x + 6, top - 2, age, count, 5)
 
     return
   }
+  // It is only written on once it is all the way up.
+  if ((live.grown.get('laptop') ?? 1) < 1) return
   if (live.act === 'stuck') {
-    if (Math.floor(t * 2) % 2 === 0) fill(pen, x + 5, top + 2, 2, 3, 'w')
-    fill(pen, x + 5, top + 6, 2, 1, 'w')
+    if (Math.floor(t * 2) % 2 === 0) fill(pen, x + 5, top + 1, 2, 3, 'w')
+    fill(pen, x + 5, top + 5, 2, 1, 'w')
 
     return
   }
-  // What he works on goes by, line by line. While he thinks, it stands still.
-  const goes = live.act === act ? t * (act === 'read' ? 1.6 : 2.4) : 0
+  const line = (y: number, from: number, width: number, ink: Ink): void => fill(pen, x + 2 + from, top + y, Math.max(0, Math.min(8 - from, width)), 1, ink)
+  // What he works on goes by, two lines at a time, and the last one is still being written. While he thinks, it stands still.
+  const goes = live.act === act ? t * (act === 'read' ? 0.9 : 1.4) : 0
   const first = Math.floor(goes)
-  for (let row = 0; row < 3; row++) {
-    const n = first + row
-    const long = 3 + Math.floor(chance(n + 7) * 6)
-    const isLast = row === 2 && live.act === act
-    const width = isLast ? Math.ceil((goes - first) * long) : long
-    if (act === 'command') line(row, 0, isLast ? width : long, n % 4 === 0 ? 'y' : 'l')
-    else if (act === 'code') line(row, n % 3 === 0 ? 0 : 2, width, pick(['b', 'o', 'l', 'v'] as const, n))
-    else if (act === 'reply') line(row, 0, width, n % 5 === 0 ? 'o' : 'T')
-    else if (act === 'web') row === 0 ? fill(pen, x + 1, top + 1, 10, 2, 'b') : line(row, 0, long, n % 3 === 0 ? 'o' : 'W')
-    else line(row, 0, long, row === 1 ? 'o' : 'W')
+  const long = (n: number): number => 3 + Math.floor(chance(n + 7) * 6)
+  const written = live.act === act ? goes - first : 1
+  const last = Math.ceil(written * long(first * 2 + 2))
+  if (act === 'web') {
+    // The bar at the top, with the address in it, and the page below.
+    fill(pen, x + 1, top, 10, 4, 'b')
+    fill(pen, x + 3, top + 1, 6, 2, 'w')
+    // A picture, and a line beside it that is still loading.
+    fill(pen, x + 2, top + 5, 2, 2, pick(['o', 'l', 'v'] as const, first))
+    line(5, 3, last, 'T')
+
+    return
   }
+  if (act === 'read') {
+    for (const row of [0, 1]) line(1 + row * 2, 0, long(first * 2 + row), 't')
+    line(5, 0, long(first * 2 + 2), 't')
+    // What he has read of this line, a cell at a time.
+    line(5, 0, Math.min(long(first * 2 + 2), Math.ceil(last / 2) * 2), 'o')
+
+    return
+  }
+  const inkOf = (n: number): Ink => (act === 'command' ? (n % 3 === 0 ? 'y' : 'l') : act === 'reply' ? (n % 4 === 0 ? 'o' : 'T') : pick(['b', 'o', 'l', 'v'] as const, n))
+  const from = (n: number): number => (act === 'code' && n % 3 !== 0 ? 2 : 0)
+  for (const row of [0, 1]) line(1 + row * 2, from(first * 2 + row), long(first * 2 + row), inkOf(first))
+  line(5, from(first * 2 + 2), last, inkOf(first + 1))
 }
-/** A stack of papers, which he presses together. */
+/** A stack of papers, which he presses together, two sheets at a time. */
 const papers = (pen: Pen, x: number, t: number): void => {
-  const high = 8 - Math.floor((t % 4) * 1.5)
-  for (let i = 0; i < high; i++) fill(pen, x + 2, 1 - i, 10, 1, i % 2 === 0 ? 'w' : 'W')
+  const high = 8 - Math.floor(t % 4) * 2
+  for (let i = 0; i < high; i += 2) fill(pen, x + 2, -i, 10, 2, i % 4 === 0 ? 'W' : 'w')
 }
 
 // ---- What stands beside him ----
@@ -564,7 +586,9 @@ const gift: Thing = {
   width: 8,
   draw: (pen, x, live, now) => {
     const poke = pokeOf(live, 'gift', now)
-    const lid = poke.age < 0 ? 0 : hop(poke.age, 7, 0.9) + hop(poke.age - 0.95, 3, 0.35)
+    // The lid only ever moves by a whole cell, as it has two colors of its own.
+    const step = DOWN / pen.scale
+    const lid = poke.age < 0 ? 0 : Math.round((hop(poke.age, 7, 0.9) + hop(poke.age - 0.95, 3, 0.35)) / step) * step
     if (lid > 2) flyChar(pen, x + 2, -5 - lid / 2, pick(['♥', '♪', '◆'], poke.count), pick(['p', 'b', 'y'] as const, poke.count))
     put(pen, GIFT.slice(2), x, -2)
     put(pen, GIFT.slice(0, 2), x, -4 - lid)
@@ -640,7 +664,7 @@ const rocket: Thing = {
     if (poke.age < 0 || poke.age < 0.35 || poke.age > ANSWERS - 0.2) {
       if (poke.age >= 0 && poke.age < 0.35) for (const i of [0, 1, 2]) fly(pen, x + 1 + i * 2, -1 + (i % 2), 'y')
       put(pen, ROCKET, x + (poke.age >= 0 && poke.age < 0.35 ? Math.floor(poke.age * 20) % 2 : 0), -8)
-      if (pen.scale === 1 && pen.raised === 0 && pen.room.sunk === undefined) mark(pen.canvas, Math.floor(x / 2) + 1, pen.room.line, { char: '┸', ink: 'n' })
+      if (pen.scale === 1 && pen.raised === 0 && pen.room.isOwn === undefined) mark(pen.canvas, Math.floor(x / 2) + 1, pen.room.line, { char: '┸', ink: 'n' })
       else fill(pen, x + 2, 0, 1, 2, 'n')
     } else firework(pen, x + 3, -21, poke.age - 0.35, poke.count)
     if (poke.age >= 0 && poke.age < ANSWERS - 0.3) say(pen, x + 3, -9, poke.age < 0.85 ? pick(pen.words.things.rocket, poke.count) : pen.words.bang)
@@ -668,15 +692,15 @@ const basket: Thing = {
     ;(['eggred', 'egggold', 'eggblue'] as const).forEach((name, i) => {
       const poke = pokeOf(live, name, now)
       const up = (poke.age < 0 ? 0 : hops(poke.age, 7, 2, 0.5)) + (all.age < 0 ? 0 : hop(all.age - i * 0.16, 6, 0.5))
-      put(pen, EGG, x + i * 4, -6 - up, { r: pick(['r', 'y', 'b'] as const, i) })
+      put(pen, EGG, x + i * 4, -8 - up, { r: pick(['r', 'y', 'b'] as const, i) })
     })
-    put(pen, BASKET, x, -2)
-    touch(pen, 'basket', x, -2, 12, 4)
+    put(pen, BASKET, x, -4)
+    touch(pen, 'basket', x, -4, 12, 6)
     ;(['eggred', 'egggold', 'eggblue'] as const).forEach((name, i) => {
-      touch(pen, name, x + i * 4, -7, 4, 5)
-      speak(pen, pen.words.things[name], x + i * 4 + 2, -8, 'sparks', pokeOf(live, name, now))
+      touch(pen, name, x + i * 4, -9, 4, 5)
+      speak(pen, pen.words.things[name], x + i * 4 + 2, -10, 'sparks', pokeOf(live, name, now))
     })
-    speak(pen, pen.words.things.basket, x + 6, -8, 'confetti', all)
+    speak(pen, pen.words.things.basket, x + 6, -10, 'confetti', all)
   },
 }
 const tulip: Thing = {
@@ -698,7 +722,7 @@ const bigegg: Thing = {
     const poke = pokeOf(live, 'bigegg', now)
     const isShaking = poke.age >= 0 && poke.age < 0.4
     const open = poke.age < 0.4 || poke.age > ANSWERS - 0.15 ? 0 : Math.min(4, Math.round((poke.age - 0.4) * 14))
-    if (open > 0) put(pen, CHICK, x + 1, -4 - open, Math.floor(poke.age * 5) % 3 === 0 ? { k: 'y' } : {})
+    if (open > 0) put(pen, CHICK, x, -4 - open, Math.floor(poke.age * 5) % 3 === 0 ? { k: 'y' } : {})
     put(pen, EGG_TOP, x + (isShaking ? Math.floor(poke.age * 20) % 2 : 0), -8 - open)
     put(pen, EGG_REST, x, -4)
     touch(pen, 'bigegg', x, -8, 8, 10)
@@ -750,10 +774,15 @@ const LET_FLY: Readonly<Record<Place, readonly (readonly [face: Flying, hat: Fly
   ohne: [['hearts', 'sparks', 'notes'], ['sparks', 'confetti', 'sparks'], ['hearts', 'notes', 'confetti'], ['hearts', 'snow', 'sparks'], ['notes', 'notes', 'steam']],
 }
 const MINI = 10
+/** What is of one color can be swung about. The rest is drawn to fit the terminal's cells, and is only ever lifted by a whole one. */
+const isSwung = ({ item }: Look): boolean => new Set(item.join('').replaceAll('.', '')).size === 1
+const SWUNG = new Set(Object.values(CREW).flatMap(crew => crew.filter(isSwung)))
 const mini = (pen: Pen, live: Live, { id, look, came, left, isCut }: Helper, x: number, now: number): void => {
   const { isStill } = live
   const place: Place = live.season ?? 'ohne'
-  const { skin, eyes, arms = skin, isWinged = false, nose, belly, hat, item } = pick(CREW[place], look) as Look
+  const its = pick(CREW[place], look) as Look
+  const { skin, eyes, arms = skin, isWinged = false, nose, belly, hat, item } = its
+  const isLight = SWUNG.has(its)
   const t = now - came
   const gone = left === undefined ? -1 : now - left
   // They pop up out of the line, and go down again after a last hop.
@@ -763,7 +792,7 @@ const mini = (pen: Pen, live: Live, { id, look, came, left, isCut }: Helper, x: 
   // At work each keeps its own time: it swings what it holds, and now and then takes a step.
   if (gone < 0 && t > 1 && !isStill) {
     const beat = now * 2.2 + look * 0.37
-    itemUp = Math.floor(beat) % 2
+    itemUp = isLight ? Math.floor(beat) % 2 : 0
     if (Math.floor(beat / 4) % 3 === look % 3) step = Math.floor(beat * 2) % 2
   }
   const spots = ['face', 'hat', 'item'] as const
@@ -777,7 +806,7 @@ const mini = (pen: Pen, live: Live, { id, look, came, left, isCut }: Helper, x: 
     const move = pick(MOVES, look)[which]
     const ends = age > ANSWERS - 0.3
     step = -1
-    itemUp = which === 2 && !ends ? 1 + (Math.floor(age * 10) % 2) * 2 : 0
+    itemUp = which !== 2 || ends ? 0 : isLight ? 1 + (Math.floor(age * 10) % 2) * 2 : (Math.floor(age * 6) % 2) * 4
     hatUp = which === 1 ? hop(age, 6, 0.6) + hop(age - 0.65, 3, 0.35) : 0
     if (move === 'hop') up = hops(age, 6, 3)
     else if (move === 'shake') dx = ends ? 0 : [0, 1, 0, -1][Math.floor(age * 14) % 4] ?? 0
@@ -790,14 +819,19 @@ const mini = (pen: Pen, live: Live, { id, look, came, left, isCut }: Helper, x: 
   // What is below the line is out of sight.
   const shown = (sprite: Sprite, y: number): Sprite => sprite.slice(0, Math.max(0, 2 - y))
   if (sunk === 0) legs(pen, bodyX, [0, 2], skin, up, step)
-  const body = Array.from({ length: isDucked ? 3 : 4 }, (_, i) => (belly !== undefined && i === (isDucked ? 2 : 3) ? [belly, skin, belly, skin, belly, skin].join('') : skin.repeat(6)))
+  const isShut = (!isStill && isBlinking(now + look * 1.3)) || (answer !== undefined && answer.age > 0.2 && answer.age < 1.2)
+  // With something on its belly there is no room for a third color, so then its eyes are just gone while they are shut.
+  const eye: Ink | undefined = isTurned || (isShut && belly !== undefined) ? undefined : isShut ? (skin === 'K' || skin === 'N' ? 'e' : 'd') : isCut && gone >= 0 ? 'r' : eyes
+  const isSpotted = eye === undefined || eye === belly
+  const spotsOn = belly === undefined ? undefined : [isSpotted ? belly : skin, skin, belly, skin, isSpotted ? belly : skin, skin].join('')
+  const body = Array.from({ length: isDucked ? 3 : 4 }, (_, i) => (spotsOn !== undefined && i === (isDucked ? 2 : 3) ? spotsOn : skin.repeat(6)))
   put(pen, shown(body, top), bodyX, top)
   if (sunk < 4) {
-    const isShut = (!isStill && isBlinking(now + look * 1.3)) || (answer !== undefined && answer.age > 0.2 && answer.age < 1.2)
-    if (!isTurned) for (const eye of [1, 4]) fill(pen, bodyX + eye, top + 1, 1, 1, isShut ? (skin === 'K' || skin === 'N' || skin === 'n' ? 'e' : 'd') : isCut && gone >= 0 ? 'r' : eyes)
+    if (eye !== undefined) for (const at of [1, 4]) fill(pen, bodyX + at, top + 1, 1, 1, eye)
     if (nose !== undefined && !isTurned) fill(pen, bodyX + 2, top + 2, 2, 1, nose)
     fill(pen, bodyX - (isWinged ? 2 : 1), top + (isWinged ? 0 : 2), isWinged ? 2 : 1, isWinged ? 3 : 1, arms)
-    put(pen, shown(item, top + 3 - item.length), bodyX + 6, top + 3 - item.length - itemUp)
+    const held = (isLight ? top + 3 : sunk - Math.round(up / DOWN) * DOWN) - item.length
+    put(pen, shown(item, held), bodyX + 6, held - itemUp)
   }
   const hatTop = top - hat.length - hatUp
   put(pen, shown(hat, hatTop), bodyX, hatTop)
@@ -917,6 +951,7 @@ export const draw = (live: Live, room: Room, now: number, isFree: Pen['isFree'])
       clear(canvas, column, row)
     }
   }
+  if (room.isOwn) stretch(canvas, room.line)
   under(canvas, air)
 
   return { canvas, hits: pen.hits }
@@ -925,7 +960,7 @@ export const draw = (live: Live, room: Room, now: number, isFree: Pen['isFree'])
 export const hitAt = (hits: readonly Hit[], live: Live, room: Room, column: number, row: number): string | undefined => {
   const scale = scaleOf(live, room)
   const x = (column * 2) / scale
-  const y = ((row - room.line) * DOWN - (room.sunk ?? 0) + (scale - 1) * 2) / scale
+  const y = ((row - room.line) * DOWN + (scale - 1) * 2) / scale
 
   return hits.findLast(it => x >= it.x && x < it.x + it.width && y >= it.y && y < it.y + it.height)?.what
 }
